@@ -39,6 +39,7 @@ import {
 	Chargement,
 	carte,
 	champ,
+	Deroulant,
 	dateFr,
 	discret,
 	EnTete,
@@ -621,249 +622,416 @@ function FormulaireCandidature({
 		}
 	}
 
-	const ligne = (cle: string, libelle: string, controle: React.ReactNode) => (
-		<div className="flex flex-col gap-1">
-			<label htmlFor={`${id}-${cle}`} className="font-medium">
+	const offreChoisie = offres.find((o) => o.id === b.offreId);
+	const contactsEntreprise = contacts.filter(
+		(ct) => ct.entrepriseId === entrepriseChoisie,
+	);
+	const nomEntreprise = (eid?: string) =>
+		entreprises.find((x) => x.id === eid)?.nom ?? "";
+
+	const champLibelle = (
+		cle: string,
+		libelle: string,
+		controle: React.ReactNode,
+		aide?: React.ReactNode,
+	) => (
+		<div className="flex flex-col gap-1.5">
+			<label htmlFor={`${id}-${cle}`} className="text-sm font-medium">
 				{libelle}
 			</label>
 			{controle}
+			{aide && <p className={`text-xs ${discret}`}>{aide}</p>}
 		</div>
 	);
 
-	return (
-		<form onSubmit={envoyer} className="flex flex-col gap-4">
-			<fieldset className="flex flex-wrap gap-4">
-				<legend className="mb-1 font-medium">Type de candidature</legend>
-				{(["offre", "spontanee"] as const).map((m) => (
-					<label key={m} className="flex items-center gap-2">
-						<input
-							type="radio"
-							name={`${id}-mode`}
-							checked={b.mode === m}
-							onChange={() => maj({ mode: m, contactId: "" })}
-						/>
-						{m === "offre" ? "Depuis une offre" : "Spontanée"}
-					</label>
-				))}
-			</fieldset>
+	// Une étape numérotée : un titre clair, une phrase d'aide, puis ses champs.
+	const etape = (
+		numero: number,
+		titre: string,
+		aide: string,
+		contenu: React.ReactNode,
+	) => (
+		<section
+			aria-labelledby={`${id}-etape-${numero}`}
+			className={`${carte} gap-4`}
+		>
+			<div className="flex items-start gap-3">
+				<span
+					aria-hidden="true"
+					className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-xs font-semibold text-white dark:bg-white dark:text-black"
+				>
+					{numero}
+				</span>
+				<div className="flex flex-col">
+					<h2 id={`${id}-etape-${numero}`} className="text-base">
+						{titre}
+					</h2>
+					<p className={`text-sm ${discret}`}>{aide}</p>
+				</div>
+			</div>
+			<div className="flex flex-col gap-4 sm:pl-10">{contenu}</div>
+		</section>
+	);
 
-			{b.mode === "offre"
-				? ligne(
-						"offre",
-						"Offre (obligatoire)",
-						<select
-							id={`${id}-offre`}
-							required
-							value={b.offreId}
-							onChange={(e) => {
-								const o = offres.find((x) => x.id === e.target.value);
-								maj({
-									offreId: e.target.value,
-									poste: o?.intitule ?? b.poste,
-									contactId: "",
-								});
-							}}
-							className={champ}
-						>
-							<option value="">—</option>
-							{offres.map((o) => (
-								<option key={o.id} value={o.id}>
-									{o.intitule} ·{" "}
-									{entreprises.find((x) => x.id === o.entrepriseId)?.nom}
-									{o.expiree ? " (expirée)" : ""}
-								</option>
-							))}
-						</select>,
-					)
-				: ligne(
-						"entreprise",
-						"Entreprise (obligatoire)",
-						<select
-							id={`${id}-entreprise`}
-							required
-							value={b.entrepriseId}
-							onChange={(e) =>
-								maj({ entrepriseId: e.target.value, contactId: "" })
+	const modes = [
+		{
+			valeur: "offre" as const,
+			titre: "Depuis une offre",
+			texte: "L'entreprise, le poste et le lien sont repris de l'offre.",
+		},
+		{
+			valeur: "spontanee" as const,
+			titre: "Candidature spontanée",
+			texte: "Vous écrivez à une entreprise sans offre publiée.",
+		},
+	];
+
+	return (
+		<form onSubmit={envoyer} className="flex flex-col gap-4 pb-24 sm:pb-0">
+			{etape(
+				1,
+				"Pour quoi postulez-vous ?",
+				"Choisissez une offre enregistrée, ou une entreprise pour une candidature spontanée.",
+				<>
+					<fieldset className="grid gap-3 sm:grid-cols-2">
+						<legend className="sr-only">Type de candidature</legend>
+						{modes.map((m) => (
+							<label
+								key={m.valeur}
+								className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors ${
+									b.mode === m.valeur
+										? "border-zinc-950 bg-zinc-950/[0.03] dark:border-white dark:bg-white/[0.06]"
+										: "border-zinc-950/10 hover:border-zinc-950/25 dark:border-white/10 dark:hover:border-white/25"
+								}`}
+							>
+								<input
+									type="radio"
+									name={`${id}-mode`}
+									checked={b.mode === m.valeur}
+									onChange={() => maj({ mode: m.valeur, contactId: "" })}
+									className="mt-1"
+								/>
+								<span className="flex flex-col">
+									<span className="font-medium">{m.titre}</span>
+									<span className={`text-sm ${discret}`}>{m.texte}</span>
+								</span>
+							</label>
+						))}
+					</fieldset>
+
+					{b.mode === "offre" ? (
+						offres.length === 0 ? (
+							<EtatVide
+								titre="Aucune offre enregistrée"
+								action={
+									<span className="flex flex-wrap gap-2">
+										<Link to="/recherche" className={boutonSecondaire}>
+											Rechercher des offres
+										</Link>
+										<Link to="/offres" className={boutonSecondaire}>
+											Ajouter une offre
+										</Link>
+									</span>
+								}
+							>
+								Enregistrez d'abord l'offre, ou choisissez « Candidature
+								spontanée ».
+							</EtatVide>
+						) : (
+							champLibelle(
+								"offre",
+								"Offre",
+								<select
+									id={`${id}-offre`}
+									required
+									value={b.offreId}
+									onChange={(e) => {
+										const o = offres.find((x) => x.id === e.target.value);
+										maj({
+											offreId: e.target.value,
+											poste: o?.intitule ?? b.poste,
+											contactId: "",
+										});
+									}}
+									className={champ}
+								>
+									<option value="">Choisir une offre…</option>
+									{offres.map((o) => (
+										<option key={o.id} value={o.id}>
+											{o.intitule} · {nomEntreprise(o.entrepriseId)}
+											{o.expiree ? " (expirée)" : ""}
+										</option>
+									))}
+								</select>,
+								offreChoisie && (
+									<>
+										{nomEntreprise(offreChoisie.entrepriseId)}
+										{offreChoisie.lieu && ` · ${offreChoisie.lieu}`}
+										{offreChoisie.expiree && " · offre expirée"}
+									</>
+								),
+							)
+						)
+					) : entreprises.length === 0 ? (
+						<EtatVide
+							titre="Aucune entreprise enregistrée"
+							action={
+								<Link to="/entreprises" className={boutonSecondaire}>
+									Ajouter une entreprise
+								</Link>
 							}
+						>
+							Ajoutez l'entreprise à laquelle vous écrivez, puis revenez ici.
+						</EtatVide>
+					) : (
+						champLibelle(
+							"entreprise",
+							"Entreprise",
+							<select
+								id={`${id}-entreprise`}
+								required
+								value={b.entrepriseId}
+								onChange={(e) =>
+									maj({ entrepriseId: e.target.value, contactId: "" })
+								}
+								className={champ}
+							>
+								<option value="">Choisir une entreprise…</option>
+								{entreprises.map((x) => (
+									<option key={x.id} value={x.id}>
+										{x.nom}
+									</option>
+								))}
+							</select>,
+							<>
+								Elle n'est pas dans la liste ?{" "}
+								<Link to="/entreprises" className={lien}>
+									Ajoutez-la
+								</Link>
+								.
+							</>,
+						)
+					)}
+				</>,
+			)}
+
+			{etape(
+				2,
+				"Le poste et le contact",
+				"Le poste est prérempli depuis l'offre ; vous pouvez le préciser.",
+				<>
+					{champLibelle(
+						"poste",
+						"Intitulé du poste",
+						<input
+							id={`${id}-poste`}
+							required
+							maxLength={200}
+							placeholder="Par exemple : Alternance développeur web"
+							value={b.poste}
+							onChange={(e) => maj({ poste: e.target.value })}
+							className={champ}
+						/>,
+					)}
+					<div className="grid gap-4 sm:grid-cols-2">
+						{champLibelle(
+							"contact",
+							"Contact (facultatif)",
+							<select
+								id={`${id}-contact`}
+								value={b.contactId}
+								onChange={(e) => maj({ contactId: e.target.value })}
+								className={champ}
+								disabled={!entrepriseChoisie}
+							>
+								<option value="">Aucun</option>
+								{contactsEntreprise.map((ct) => (
+									<option key={ct.id} value={ct.id}>
+										{ct.nom}
+										{ct.role && ` (${ct.role})`}
+									</option>
+								))}
+							</select>,
+							!entrepriseChoisie
+								? "Choisissez d'abord l'offre ou l'entreprise."
+								: contactsEntreprise.length === 0 &&
+										"Aucun contact pour cette entreprise : ajoutez-en un depuis sa fiche.",
+						)}
+						{champLibelle(
+							"canal",
+							"Canal (facultatif)",
+							<select
+								id={`${id}-canal`}
+								value={b.canal}
+								onChange={(e) => maj({ canal: e.target.value })}
+								className={champ}
+							>
+								<option value="">Pas encore choisi</option>
+								{canaux.map((c) => (
+									<option key={c}>{c}</option>
+								))}
+							</select>,
+						)}
+					</div>
+				</>,
+			)}
+
+			{etape(
+				3,
+				"Vos documents",
+				"Votre CV n'est jamais modifié. Après la création, l'IA peut aussi rédiger un brouillon de lettre.",
+				<>
+					{champLibelle(
+						"cv",
+						"CV",
+						<select
+							id={`${id}-cv`}
+							value={b.cvId}
+							onChange={(e) => maj({ cvId: e.target.value })}
 							className={champ}
 						>
-							<option value="">—</option>
-							{entreprises.map((x) => (
-								<option key={x.id} value={x.id}>
-									{x.nom}
+							<option value="">Aucun CV</option>
+							{cvs.map((cv) => (
+								<option key={cv.id} value={cv.id}>
+									{cv.nom}
+									{cv.parDefaut ? " (par défaut)" : ""}
 								</option>
 							))}
+							{b.cvId && !cvs.some((cv) => cv.id === b.cvId) && (
+								<option value={b.cvId}>CV masqué de vos documents</option>
+							)}
 						</select>,
+						cvs.length === 0 && (
+							<>
+								Aucun CV importé :{" "}
+								<Link to="/documents" className={lien}>
+									importez-le dans vos documents
+								</Link>
+								.
+							</>
+						),
 					)}
-			{b.mode === "offre" && offres.length === 0 && (
-				<p className={`text-sm ${discret}`}>
-					Aucune offre enregistrée : ajoutez-en une sur la page{" "}
-					<Link
-						to="/offres"
-						className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
+					{lettres.length > 0 &&
+						champLibelle(
+							"modele",
+							"Partir d'une lettre enregistrée (facultatif)",
+							<select
+								id={`${id}-modele`}
+								value=""
+								onChange={(e) =>
+									maj({
+										lettre:
+											lettres.find((l) => l.id === e.target.value)?.contenu ??
+											b.lettre,
+									})
+								}
+								className={champ}
+							>
+								<option value="">Choisir une lettre…</option>
+								{lettres.map((l) => (
+									<option key={l.id} value={l.id}>
+										{l.nom}
+									</option>
+								))}
+							</select>,
+							"Son texte est copié ci-dessous, vous pouvez l'adapter.",
+						)}
+					{champLibelle(
+						"lettre",
+						"Lettre de motivation (facultatif)",
+						<textarea
+							id={`${id}-lettre`}
+							rows={6}
+							maxLength={20000}
+							value={b.lettre}
+							onChange={(e) => maj({ lettre: e.target.value })}
+							className={champ}
+						/>,
+					)}
+				</>,
+			)}
+
+			{etape(
+				4,
+				"Où en êtes-vous ?",
+				"Laissez « Brouillon » tant que vous n'avez pas postulé : Relance vous aidera à préparer l'envoi.",
+				<>
+					<div className="grid gap-4 sm:grid-cols-2">
+						{champLibelle(
+							"statut",
+							"Statut",
+							<select
+								id={`${id}-statut`}
+								value={b.statut}
+								onChange={(e) => maj({ statut: e.target.value as Statut })}
+								className={champ}
+							>
+								{statuts.map((s) => (
+									<option key={s} value={s}>
+										{libellesStatut[s]}
+									</option>
+								))}
+							</select>,
+						)}
+						{b.statut !== "brouillon" &&
+							champLibelle(
+								"date",
+								"Date d'envoi",
+								<input
+									id={`${id}-date`}
+									type="date"
+									value={b.dateEnvoi}
+									onChange={(e) => maj({ dateEnvoi: e.target.value })}
+									className={champ}
+								/>,
+								"Vide : la date du jour est utilisée.",
+							)}
+					</div>
+					<Deroulant
+						titre="Plus d'options"
+						aide="Notes et étiquettes"
+						icone="aucune"
+						ouvert={!!(b.notes || b.etiquettes)}
 					>
-						Offres
-					</Link>
-					, ou choisissez « Spontanée ».
+						<div className="flex flex-col gap-4">
+							{champLibelle(
+								"notes",
+								"Notes",
+								<textarea
+									id={`${id}-notes`}
+									rows={3}
+									maxLength={5000}
+									value={b.notes}
+									onChange={(e) => maj({ notes: e.target.value })}
+									className={champ}
+								/>,
+							)}
+							{champLibelle(
+								"etiquettes",
+								"Étiquettes",
+								<input
+									id={`${id}-etiquettes`}
+									value={b.etiquettes}
+									placeholder="test technique, accusé de réception"
+									onChange={(e) => maj({ etiquettes: e.target.value })}
+									className={champ}
+								/>,
+								"Séparées par des virgules.",
+							)}
+						</div>
+					</Deroulant>
+				</>,
+			)}
+
+			{erreur && (
+				<p role="alert" className={alerte}>
+					{erreur}
 				</p>
 			)}
-
-			{ligne(
-				"poste",
-				"Poste (obligatoire)",
-				<input
-					id={`${id}-poste`}
-					required
-					maxLength={200}
-					value={b.poste}
-					onChange={(e) => maj({ poste: e.target.value })}
-					className={champ}
-				/>,
-			)}
-			{ligne(
-				"contact",
-				"Contact",
-				<select
-					id={`${id}-contact`}
-					value={b.contactId}
-					onChange={(e) => maj({ contactId: e.target.value })}
-					className={champ}
-				>
-					<option value="">Aucun</option>
-					{contacts
-						.filter((ct) => ct.entrepriseId === entrepriseChoisie)
-						.map((ct) => (
-							<option key={ct.id} value={ct.id}>
-								{ct.nom}
-								{ct.role && ` (${ct.role})`}
-							</option>
-						))}
-				</select>,
-			)}
-			{ligne(
-				"canal",
-				"Canal",
-				<select
-					id={`${id}-canal`}
-					value={b.canal}
-					onChange={(e) => maj({ canal: e.target.value })}
-					className={champ}
-				>
-					<option value="">—</option>
-					{canaux.map((c) => (
-						<option key={c}>{c}</option>
-					))}
-				</select>,
-			)}
-			{ligne(
-				"statut",
-				"Statut",
-				<select
-					id={`${id}-statut`}
-					value={b.statut}
-					onChange={(e) => maj({ statut: e.target.value as Statut })}
-					className={champ}
-				>
-					{statuts.map((s) => (
-						<option key={s} value={s}>
-							{libellesStatut[s]}
-						</option>
-					))}
-				</select>,
-			)}
-			{ligne(
-				"date",
-				"Date d'envoi (mise à aujourd'hui si vide quand la candidature passe à « Envoyée »)",
-				<input
-					id={`${id}-date`}
-					type="date"
-					value={b.dateEnvoi}
-					onChange={(e) => maj({ dateEnvoi: e.target.value })}
-					className={champ}
-				/>,
-			)}
-			{ligne(
-				"cv",
-				"CV utilisé",
-				<select
-					id={`${id}-cv`}
-					value={b.cvId}
-					onChange={(e) => maj({ cvId: e.target.value })}
-					className={champ}
-				>
-					<option value="">Aucun</option>
-					{cvs.map((cv) => (
-						<option key={cv.id} value={cv.id}>
-							{cv.nom}
-							{cv.parDefaut ? " (par défaut)" : ""}
-						</option>
-					))}
-					{b.cvId && !cvs.some((cv) => cv.id === b.cvId) && (
-						<option value={b.cvId}>CV masqué de vos documents</option>
-					)}
-				</select>,
-			)}
-			{lettres.length > 0 &&
-				ligne(
-					"modele",
-					"Reprendre une lettre enregistrée (son texte est copié ci-dessous)",
-					<select
-						id={`${id}-modele`}
-						value=""
-						onChange={(e) =>
-							maj({
-								lettre:
-									lettres.find((l) => l.id === e.target.value)?.contenu ??
-									b.lettre,
-							})
-						}
-						className={champ}
-					>
-						<option value="">—</option>
-						{lettres.map((l) => (
-							<option key={l.id} value={l.id}>
-								{l.nom}
-							</option>
-						))}
-					</select>,
-				)}
-			{ligne(
-				"lettre",
-				"Lettre envoyée",
-				<textarea
-					id={`${id}-lettre`}
-					rows={6}
-					maxLength={20000}
-					value={b.lettre}
-					onChange={(e) => maj({ lettre: e.target.value })}
-					className={champ}
-				/>,
-			)}
-			{ligne(
-				"notes",
-				"Notes",
-				<textarea
-					id={`${id}-notes`}
-					rows={3}
-					maxLength={5000}
-					value={b.notes}
-					onChange={(e) => maj({ notes: e.target.value })}
-					className={champ}
-				/>,
-			)}
-			{ligne(
-				"etiquettes",
-				"Étiquettes, séparées par des virgules (par exemple : test technique, accusé de réception)",
-				<input
-					id={`${id}-etiquettes`}
-					value={b.etiquettes}
-					onChange={(e) => maj({ etiquettes: e.target.value })}
-					className={champ}
-				/>,
-			)}
-			<span className="flex gap-2">
+			{/* Actions toujours à portée de main, en bas de l'écran sur mobile. */}
+			<div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-zinc-950/[0.08] bg-white/90 px-4 py-3 backdrop-blur-xl sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none dark:border-white/10 dark:bg-black/80 sm:dark:bg-transparent">
 				<button type="submit" className={bouton} disabled={enCours}>
-					{libelleBouton}
+					{enCours ? "Enregistrement…" : libelleBouton}
 				</button>
 				{onAnnuler && (
 					<button
@@ -874,12 +1042,7 @@ function FormulaireCandidature({
 						Annuler
 					</button>
 				)}
-			</span>
-			{erreur && (
-				<p role="alert" className={alerte}>
-					{erreur}
-				</p>
-			)}
+			</div>
 		</form>
 	);
 }
@@ -908,19 +1071,15 @@ export function PageNouvelleCandidature() {
 	};
 	return (
 		<>
-			<Link to="/candidatures" className="text-sm underline">
-				← Candidatures
-			</Link>
-			<h1 className="text-2xl font-semibold tracking-tight">
-				Nouvelle candidature
-			</h1>
-			<p className={discret}>
-				Relance n'envoie rien : postulez de votre côté, puis passez la
-				candidature à « Envoyée ».
-			</p>
+			<EnTete
+				retour={{ vers: "/candidatures", libelle: "Candidatures" }}
+				titre="Nouvelle candidature"
+				description="Quatre étapes rapides. Seuls l'offre (ou l'entreprise) et le poste sont obligatoires ; le reste peut attendre."
+			/>
 			<FormulaireCandidature
 				initial={initial}
 				libelleBouton="Créer la candidature"
+				onAnnuler={() => navigate(-1)}
 				onValider={async (corps) => {
 					const { id } = await api<{ id: string }>(
 						"/candidatures",

@@ -17,6 +17,7 @@ import {
 	boutonSecondaire,
 	Chargement,
 	champ,
+	Deroulant,
 	discret,
 	EnTete,
 	EtatVide,
@@ -224,12 +225,7 @@ function Ajout({
 	titre: string;
 	children: React.ReactNode;
 }) {
-	return (
-		<details className="rounded-xl border border-dashed border-zinc-300 bg-white/60 p-4 dark:border-zinc-700 dark:bg-zinc-900/40">
-			<summary className="cursor-pointer font-semibold">{titre}</summary>
-			<div className="mt-4">{children}</div>
-		</details>
-	);
+	return <Deroulant titre={titre}>{children}</Deroulant>;
 }
 
 const confirmer = (texte: string) => window.confirm(texte);

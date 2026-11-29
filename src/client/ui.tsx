@@ -282,6 +282,50 @@ export function EnTete({
 	);
 }
 
+// Menu déroulant aux couleurs du site : une carte, une icône, un titre et un chevron qui pivote (voir index.css).
+export function Deroulant({
+	titre,
+	aide,
+	icone = "plus",
+	ouvert,
+	children,
+}: {
+	titre: ReactNode;
+	aide?: ReactNode;
+	icone?: "plus" | "aucune";
+	ouvert?: boolean;
+	children: ReactNode;
+}) {
+	return (
+		<details
+			open={ouvert}
+			className="group rounded-2xl border border-zinc-950/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:border-zinc-950/15 dark:border-white/10 dark:bg-white/[0.03] dark:shadow-none dark:hover:border-white/20"
+		>
+			<summary className="rounded-2xl px-5 py-4">
+				<span className="flex min-w-0 items-center gap-3">
+					{icone === "plus" && (
+						<span
+							aria-hidden="true"
+							className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-500/10 text-lg leading-none text-accent-700 transition-transform group-open:rotate-45 dark:bg-accent-400/15 dark:text-accent-300"
+						>
+							+
+						</span>
+					)}
+					<span className="flex min-w-0 flex-col">
+						<span className="font-semibold">{titre}</span>
+						{aide && (
+							<span className={`text-sm font-normal ${discret}`}>{aide}</span>
+						)}
+					</span>
+				</span>
+			</summary>
+			<div className="border-t border-zinc-950/[0.08] px-5 pt-4 pb-5 dark:border-white/10">
+				{children}
+			</div>
+		</details>
+	);
+}
+
 export function EtatVide({
 	titre,
 	children,

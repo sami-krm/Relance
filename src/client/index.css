@@ -98,3 +98,50 @@
 		transparent
 	);
 }
+
+/* Menus déroulants (<details>) : un chevron rond qui pivote, à la place du triangle du navigateur.
+   Les résumés marqués list-none gardent leur propre icône (questions de l'accueil, bouton « Reporter »). */
+summary:not(.list-none) {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	list-style: none;
+}
+summary:not(.list-none)::-webkit-details-marker {
+	display: none;
+}
+summary:not(.list-none)::after {
+	content: "";
+	flex-shrink: 0;
+	width: 1.75rem;
+	height: 1.75rem;
+	border-radius: 9999px;
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+		center / 14px no-repeat,
+		rgb(9 9 11 / 0.05);
+	transition: transform 0.25s ease;
+}
+.dark summary:not(.list-none)::after {
+	background:
+		url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4d4d8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E")
+		center / 14px no-repeat,
+		rgb(255 255 255 / 0.08);
+}
+details[open] > summary:not(.list-none)::after {
+	transform: rotate(180deg);
+}
+
+/* Listes de choix : même chevron, sans la flèche du système. Hors couche pour garder la marge à droite. */
+select {
+	appearance: none;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2352525b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 0.85rem center;
+	background-size: 14px;
+	padding-right: 2.5rem;
+}
+.dark select {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4d4d8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+}
