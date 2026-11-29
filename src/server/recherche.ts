@@ -53,7 +53,7 @@ async function bonneBoite(
 	}
 	const res = await fetch(`${LBB}?${params}`, {
 		headers: {
-			authorization: `Bearer ${await jetonFranceTravail(env, "api_labonneboitev2")}`,
+			authorization: `Bearer ${await jetonFranceTravail(env, "api_labonneboitev2 search office")}`,
 			accept: "application/json",
 		},
 	});
@@ -112,7 +112,8 @@ async function jetonFranceTravail(env: Env, scope = "api_romeov2") {
 		scope?: string;
 	}>();
 	// Le serveur peut ignorer un scope non accordé sans erreur : on le signale.
-	if (accorde && !accorde.split(" ").includes(scope))
+	const accordes = accorde?.split(" ") ?? [];
+	if (accorde && scope.split(" ").some((x) => !accordes.includes(x)))
 		console.error(
 			"jeton France Travail sans le scope",
 			scope,
