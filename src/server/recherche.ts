@@ -62,19 +62,15 @@ async function bonneBoite(
 		throw new Error(
 			`labonneboite ${res.status} ${(await res.text()).slice(0, 300)}`,
 		);
-	const corps = await res.json<Record<string, unknown>>();
-	// shortcut: la documentation ne nomme pas la liste de résultats ; on prend la première trouvée.
-	const liste = (corps.items ??
-		corps.results ??
-		corps.companies ??
-		[]) as EntrepriseLbb[];
-	return liste.map((e) => ({
+	const { items = [] } = await res.json<{ items?: EntrepriseLbb[] }>();
+	return items.map((e) => ({
 		id: String(e.siret ?? e.id ?? ""),
 		nom: e.company_name || e.office_name || "Entreprise",
 		ville: e.city ?? "",
 		secteur: e.naf_label ?? "",
 		effectif:
-			e.headcount_min != null && e.headcount_max != null
+			// « 0 à 0 » signifie que l'effectif n'est pas connu.
+			e.headcount_min != null && Number(e.headcount_max) > 0
 				? `${e.headcount_min} à ${e.headcount_max} salariés`
 				: "",
 		fortPotentiel: !!e.is_high_potential,

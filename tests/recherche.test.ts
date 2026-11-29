@@ -336,6 +336,15 @@ it("trouve des entreprises qui recrutent avec La Bonne Boîte", async () => {
 					headcount_max: "19",
 					is_high_potential: true,
 				},
+				{
+					siret: "12345678900022",
+					company_name: "Studio inventé",
+					city: "Lyon",
+					naf_label: "Programmation informatique",
+					headcount_min: "0",
+					headcount_max: "0",
+					is_high_potential: false,
+				},
 			],
 		},
 	});
@@ -353,6 +362,14 @@ it("trouve des entreprises qui recrutent avec La Bonne Boîte", async () => {
 			secteur: "Programmation informatique",
 			effectif: "10 à 19 salariés",
 			fortPotentiel: true,
+		},
+		{
+			id: "12345678900022",
+			nom: "Studio inventé",
+			ville: "Lyon",
+			secteur: "Programmation informatique",
+			effectif: "",
+			fortPotentiel: false,
 		},
 	]);
 	const appel = new URL(
