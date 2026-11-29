@@ -57,7 +57,11 @@ async function bonneBoite(
 			accept: "application/json",
 		},
 	});
-	if (!res.ok) throw new Error(`labonneboite ${res.status}`);
+	// Le corps d'erreur de l'API explique un refus (scope, paramètre) sans contenir de secret.
+	if (!res.ok)
+		throw new Error(
+			`labonneboite ${res.status} ${(await res.text()).slice(0, 300)}`,
+		);
 	const corps = await res.json<Record<string, unknown>>();
 	// shortcut: la documentation ne nomme pas la liste de résultats ; on prend la première trouvée.
 	const liste = (corps.items ??
@@ -98,10 +102,23 @@ async function jetonFranceTravail(env: Env, scope = "api_romeov2") {
 	// La réponse d'erreur OAuth (error, error_description) ne contient pas de secret.
 	if (!res.ok)
 		throw new Error(`jeton ${res.status} ${(await res.text()).slice(0, 200)}`);
-	const { access_token, expires_in } = await res.json<{
+	const {
+		access_token,
+		expires_in,
+		scope: accorde,
+	} = await res.json<{
 		access_token: string;
 		expires_in: number;
+		scope?: string;
 	}>();
+	// Le serveur peut ignorer un scope non accordé sans erreur : on le signale.
+	if (accorde && !accorde.split(" ").includes(scope))
+		console.error(
+			"jeton France Travail sans le scope",
+			scope,
+			"accordé :",
+			accorde,
+		);
 	jetonsFT.set(scope, {
 		valeur: access_token,
 		expire: Date.now() + (expires_in - 60) * 1000,
