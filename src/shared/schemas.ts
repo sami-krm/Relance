@@ -311,7 +311,7 @@ export function ajouterJours(iso: string, jours: number) {
 
 // Recherche d'offres (V1.5) : les offres des sources officielles, ramenées à un même format.
 // France Travail ne publie plus son API Offres d'emploi : ses offres arrivent via La bonne alternance.
-export const sourcesOffres = ["La bonne alternance", "Adzuna"] as const;
+export const sourcesOffres = ["La bonne alternance"] as const;
 export type SourceOffres = (typeof sourcesOffres)[number];
 
 export const rechercheSchema = z.object({

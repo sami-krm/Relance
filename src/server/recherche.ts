@@ -23,60 +23,7 @@ const ROMEO =
 	"https://api.francetravail.io/partenaire/romeo/v2/predictionMetiers";
 const LBA_OFFRES = "https://api.apprentissage.beta.gouv.fr/api/job/v1/search";
 const GEO = "https://geo.api.gouv.fr/communes";
-const ADZUNA = "https://api.adzuna.com/v1/api/jobs/fr/search/1";
 const LBB = "https://api.francetravail.io/partenaire/labonneboite/v2/recherche";
-
-// Clés Adzuna facultatives : sans elles, la source est indiquée comme non configurée.
-type ClesAdzuna = { ADZUNA_APP_ID?: string; ADZUNA_APP_KEY?: string };
-const sansBalises = (t = "") => t.replace(/<[^>]+>/g, "").trim();
-
-type OffreAdzuna = {
-	id: string | number;
-	title?: string;
-	description?: string;
-	created?: string;
-	redirect_url: string;
-	company?: { display_name?: string };
-	location?: { display_name?: string };
-};
-
-// Adzuna : agrégateur d'offres d'emploi (API officielle), limité aux annonces qui parlent d'alternance.
-async function adzuna(
-	env: Env,
-	motsCles: string,
-	ville: string,
-	commune: Commune | undefined,
-	distance: number,
-): Promise<OffreTrouvee[] | null> {
-	const { ADZUNA_APP_ID, ADZUNA_APP_KEY } = env as Env & ClesAdzuna;
-	if (!ADZUNA_APP_ID || !ADZUNA_APP_KEY) return null;
-	const params = new URLSearchParams({
-		app_id: ADZUNA_APP_ID,
-		app_key: ADZUNA_APP_KEY,
-		results_per_page: "20",
-		what: `${motsCles} alternance`.trim(),
-		"content-type": "application/json",
-	});
-	if (commune) {
-		params.set("where", ville);
-		params.set("distance", String(distance));
-	}
-	const res = await fetch(`${ADZUNA}?${params}`);
-	if (!res.ok) throw new Error(`adzuna ${res.status}`);
-	const { results = [] } = await res.json<{ results?: OffreAdzuna[] }>();
-	return results.map((o) => ({
-		source: "Adzuna",
-		idSource: String(o.id),
-		intitule: sansBalises(o.title).slice(0, 200),
-		entreprise:
-			sansBalises(o.company?.display_name) || "Entreprise non communiquée",
-		lieu: o.location?.display_name ?? "",
-		lien: o.redirect_url,
-		datePublication: o.created?.slice(0, 10) ?? "",
-		dateDebut: "",
-		description: sansBalises(o.description),
-	}));
-}
 
 type EntrepriseLbb = {
 	id?: number | string;
@@ -324,63 +271,43 @@ export const routesRecherche = new Hono<Contexte>()
 				);
 			}
 		const avertissement = avertissements.join(" ") || undefined;
-		// Les sources sont interrogées en même temps ; une source en panne n'empêche pas les autres.
-		const [lba, adz] = await Promise.allSettled([
-			// Sans métier ni lieu, La bonne alternance renverrait toute la France sans rapport avec la recherche.
-			metiers.length || commune
-				? bonneAlternance(
-						c.env,
-						metiers.map(([code]) => code),
-						commune,
-						distance,
-					).then((l) => l.map(depuisLBA))
-				: Promise.resolve(null),
-			adzuna(c.env, motsCles, ville, commune, distance),
-		]);
 		const sources: ResultatRecherche["sources"] = [];
 		let offres: OffreTrouvee[] = [];
-		if (lba.status === "rejected") {
-			console.error("recherche La bonne alternance", lba.reason);
-			sources.push({
-				nom: "La bonne alternance",
-				ok: false,
-				message: "Source indisponible pour le moment.",
-			});
-		} else if (lba.value === null)
+		// Sans métier ni lieu, La bonne alternance renverrait toute la France sans rapport avec la recherche.
+		if (!metiers.length && !commune)
 			sources.push({
 				nom: "La bonne alternance",
 				ok: false,
 				message:
 					"Aucun métier reconnu : précisez les mots-clés ou indiquez une ville.",
 			});
-		else {
-			const mots = motsDe(motsCles);
-			offres =
-				metiers.length || !mots.length
-					? lba.value
-					: lba.value.filter((o) =>
-							motsDe(o.intitule).some((m) => mots.includes(m)),
-						);
-			sources.push({ nom: "La bonne alternance", ok: true });
-		}
-		if (adz.status === "rejected") {
-			console.error("recherche Adzuna", adz.reason);
-			sources.push({
-				nom: "Adzuna",
-				ok: false,
-				message: "Source indisponible pour le moment.",
-			});
-		} else if (adz.value === null)
-			sources.push({
-				nom: "Adzuna",
-				ok: false,
-				message: "Source pas encore configurée.",
-			});
-		else {
-			offres.push(...adz.value);
-			sources.push({ nom: "Adzuna", ok: true });
-		}
-		// Une même annonce peut arriver deux fois (deux sources, ou republiée) : on n'en garde qu'une.
+		else
+			try {
+				const trouvees = (
+					await bonneAlternance(
+						c.env,
+						metiers.map(([code]) => code),
+						commune,
+						distance,
+					)
+				).map(depuisLBA);
+				const mots = motsDe(motsCles);
+				offres =
+					metiers.length || !mots.length
+						? trouvees
+						: trouvees.filter((o) =>
+								motsDe(o.intitule).some((m) => mots.includes(m)),
+							);
+				sources.push({ nom: "La bonne alternance", ok: true });
+			} catch (e) {
+				console.error("recherche La bonne alternance", e);
+				sources.push({
+					nom: "La bonne alternance",
+					ok: false,
+					message: "Source indisponible pour le moment.",
+				});
+			}
+		// Une même annonce peut être republiée : on n'en garde qu'une.
 		const vues = new Set<string>();
 		offres = offres.filter((o) => {
 			const cle = [o.entreprise, o.intitule, o.lieu].map(normaliser).join("|");

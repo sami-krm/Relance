@@ -755,11 +755,6 @@ function Sources() {
 					partenaires.
 				</li>
 				<li>
-					<strong>Adzuna</strong> (API officielle de l'agrégateur Adzuna) : des
-					offres d'emploi de nombreux sites, limitées à celles qui parlent
-					d'alternance. Chaque offre renvoie vers Adzuna.
-				</li>
-				<li>
 					<strong>La Bonne Boîte</strong> (API de France Travail) : les
 					entreprises qui devraient recruter dans les 6 mois, pour vos
 					candidatures spontanées.

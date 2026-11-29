@@ -110,9 +110,9 @@ export function Confidentialite() {
 					d'une intelligence artificielle ; geo.api.gouv.fr (État) reçoit la
 					ville saisie ; La bonne alternance (État) et La Bonne Boîte (France
 					Travail) reçoivent les codes métier, la position de la ville et la
-					distance ; Adzuna reçoit les mots-clés, la ville et la distance. Aucun
-					de ces services ne reçoit votre nom, votre adresse e-mail ou votre CV,
-					qui est lu uniquement dans votre navigateur pour préremplir le profil.
+					distance. Aucun de ces services ne reçoit votre nom, votre adresse
+					e-mail ou votre CV, qui est lu uniquement dans votre navigateur pour
+					préremplir le profil.
 				</li>
 				<li>
 					Seulement si vous avez donné votre accord pour les brouillons par IA :

@@ -39,7 +39,6 @@ const prediction = [
 function simuler(reponses: {
 	romeo?: Response;
 	lba?: unknown[];
-	adzuna?: unknown[] | Response;
 	lbb?: unknown;
 }) {
 	const appels: { url: string; corps?: string }[] = [];
@@ -58,10 +57,6 @@ function simuler(reponses: {
 			return reponses.romeo?.clone() ?? Response.json(prediction);
 		if (url.includes("apprentissage.beta.gouv.fr"))
 			return Response.json({ jobs: reponses.lba ?? [], recruiters: [] });
-		if (url.includes("api.adzuna.com"))
-			return reponses.adzuna instanceof Response
-				? reponses.adzuna.clone()
-				: Response.json({ results: reponses.adzuna ?? [] });
 		if (url.includes("labonneboite"))
 			return Response.json(reponses.lbb ?? { hits: 0, items: [] });
 		throw new Error(`appel inattendu ${url}`);
@@ -80,10 +75,7 @@ it("cherche sur La bonne alternance avec les métiers reconnus par ROMEO", async
 	);
 	expect(res.status).toBe(200);
 	const r = await res.json<ResultatRecherche>();
-	expect(r.sources).toEqual([
-		{ nom: "La bonne alternance", ok: true },
-		{ nom: "Adzuna", ok: true },
-	]);
+	expect(r.sources).toEqual([{ nom: "La bonne alternance", ok: true }]);
 	expect(r.metiers).toEqual([
 		"Études et développement informatique",
 		"Réalisation de contenus multimédias",
@@ -327,52 +319,6 @@ it("limite les recherches et les lectures de liens par compte", async () => {
 	const autre = await connecter("recherche-limite-2@exemple.test");
 	simuler({});
 	expect((await api(autre, "/recherche?ville=Lyon")).status).toBe(200);
-});
-
-it("réunit La bonne alternance et Adzuna, sans doublon entre les deux", async () => {
-	const cookie = await connecter("recherche-adzuna@exemple.test");
-	const appels = simuler({
-		lba: [offreLBA("a", "Développeur web")],
-		adzuna: [
-			{
-				id: 42,
-				title: "<strong>Développeur</strong> web",
-				company: { display_name: "Atelier inventé" },
-				location: { display_name: "Lyon" },
-				redirect_url: "https://www.adzuna.fr/details/42",
-				created: "2026-11-25T08:00:00Z",
-				description: "Alternance en <b>React</b>",
-			},
-			{
-				id: 43,
-				title: "Assistant RH",
-				company: { display_name: "Studio inventé" },
-				location: { display_name: "Lyon" },
-				redirect_url: "https://www.adzuna.fr/details/43",
-			},
-		],
-	});
-	const r = await (
-		await api(cookie, "/recherche?motsCles=web&ville=Lyon&distance=15")
-	).json<ResultatRecherche>();
-	// L'offre Adzuna identique à celle de La bonne alternance n'apparaît qu'une fois.
-	expect(r.offres.map((o) => `${o.source}:${o.idSource}`)).toEqual([
-		"La bonne alternance:a",
-		"Adzuna:43",
-	]);
-	const appel = new URL(
-		appels.find((a) => a.url.includes("adzuna"))?.url ?? "",
-	);
-	expect(appel.searchParams.get("what")).toBe("web alternance");
-	expect(appel.searchParams.get("where")).toBe("Lyon");
-	expect(appel.searchParams.get("distance")).toBe("15");
-
-	simuler({ adzuna: new Response("panne", { status: 500 }) });
-	const panne = await (
-		await api(cookie, "/recherche?motsCles=web&ville=Lyon")
-	).json<ResultatRecherche>();
-	expect(panne.sources[1]).toMatchObject({ nom: "Adzuna", ok: false });
-	expect(panne.sources[0]).toMatchObject({ ok: true });
 });
 
 it("trouve des entreprises qui recrutent avec La Bonne Boîte", async () => {

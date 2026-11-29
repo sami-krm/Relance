@@ -69,7 +69,7 @@
 - Entreprises, contacts rattachés et offres saisies à la main, avec leur source et leur statut d'expiration.
 
 ### 🔎 Recherche d'offres
-- Recherche d'offres d'alternance via les API officielles **La bonne alternance** (qui inclut les offres de France Travail) et **Adzuna**, résultats fusionnés sans doublon.
+- Recherche d'offres d'alternance via l'API officielle **La bonne alternance** (qui inclut les offres de France Travail), sans doublon.
 - **Entreprises qui recrutent** (La Bonne Boîte, France Travail) pour les candidatures spontanées.
 - Les mots-clés sont traduits en métiers du ROME par **ROMEO** (France Travail), affichés avec les résultats.
 - Filtres préremplis depuis le profil : métier, ville, distance, date de début.
@@ -178,7 +178,7 @@ npm run db:migrate:remote   # migrations sur la base D1 en ligne
 npm run deploy              # build Vite puis déploiement du Worker
 ```
 
-Les secrets se posent une fois avec `npx wrangler secret put` : `BETTER_AUTH_SECRET`, `BREVO_API_KEY`, `FRANCE_TRAVAIL_CLIENT_ID` et `FRANCE_TRAVAIL_CLIENT_SECRET` (application francetravail.io abonnée à ROMEO v2), et `LBA_API_TOKEN` (clé de production de l'API La bonne alternance), et facultativement `ADZUNA_APP_ID` et `ADZUNA_APP_KEY` (compte développeur Adzuna). L'application francetravail.io doit être abonnée à ROMEO v2 et à La Bonne Boîte v2. Chaque push sur `main` est déployé par GitHub Actions après les vérifications.
+Les secrets se posent une fois avec `npx wrangler secret put` : `BETTER_AUTH_SECRET`, `BREVO_API_KEY`, `FRANCE_TRAVAIL_CLIENT_ID` et `FRANCE_TRAVAIL_CLIENT_SECRET` (application francetravail.io abonnée à ROMEO v2), et `LBA_API_TOKEN` (clé de production de l'API La bonne alternance). L'application francetravail.io doit être abonnée à ROMEO v2 et à La Bonne Boîte v2. Chaque push sur `main` est déployé par GitHub Actions après les vérifications.
 
 ## Structure du projet
 
