@@ -28,6 +28,12 @@
 
 > L'aperçu montre un compte d'exemple, avec des entreprises inventées.
 
+## Vidéo de présentation
+
+https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
+
+> 37 secondes, filmées sur le vrai site avec un compte d'exemple et des données inventées.
+
 ---
 
 ## Sommaire
