@@ -1,13 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, Navigate, useSearchParams } from "react-router";
 import { authClient } from "./auth";
-import { bouton, boutonSecondaire, discret, Pied, succes } from "./ui";
+import {
+	bouton,
+	boutonSecondaire,
+	discret,
+	InterrupteurTheme,
+	Pied,
+	succes,
+} from "./ui";
 
 // Page d'accueil publique, dans l'esprit du template Projectise. Tout ce qui est dit ici existe dans l'application :
 // pas de chiffres, de logos ni d'avis inventés.
 
 const pastille =
-	"inline-flex items-center gap-2 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-xs font-medium tracking-wide text-white/70 uppercase";
+	"inline-flex items-center gap-2 rounded-full border border-zinc-950/12 dark:border-white/12 bg-zinc-950/[0.04] dark:bg-white/[0.04] px-3 py-1 text-xs font-medium tracking-wide text-zinc-700 dark:text-white/70 uppercase";
 const titreSection =
 	"text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl";
 
@@ -21,7 +28,7 @@ function Icone({ d }: { d: string }) {
 			strokeWidth="1.6"
 			strokeLinecap="round"
 			strokeLinejoin="round"
-			className="size-5 text-accent-300"
+			className="size-5 text-accent-700 dark:text-accent-300"
 		>
 			<path d={d} />
 		</svg>
@@ -127,19 +134,19 @@ function Illustration() {
 		<figure className="flex flex-col gap-3">
 			<div
 				aria-hidden="true"
-				className="overflow-hidden rounded-2xl border border-white/10 bg-[radial-gradient(80%_100%_at_2.5%_0%,#1a1919,#050505)] shadow-[0_30px_80px_-20px_rgba(148,157,255,0.25)]"
+				className="overflow-hidden rounded-2xl border border-zinc-950/10 dark:border-white/10 bg-white dark:bg-transparent dark:bg-[radial-gradient(80%_100%_at_2.5%_0%,#1a1919,#050505)] shadow-[0_30px_80px_-20px_rgba(148,157,255,0.25)]"
 			>
-				<div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-3">
-					<span className="size-2.5 rounded-full bg-white/15" />
-					<span className="size-2.5 rounded-full bg-white/15" />
-					<span className="size-2.5 rounded-full bg-white/15" />
-					<span className="ml-3 text-xs text-white/40">
+				<div className="flex items-center gap-1.5 border-b border-zinc-950/10 dark:border-white/10 px-4 py-3">
+					<span className="size-2.5 rounded-full bg-zinc-950/15 dark:bg-white/15" />
+					<span className="size-2.5 rounded-full bg-zinc-950/15 dark:bg-white/15" />
+					<span className="size-2.5 rounded-full bg-zinc-950/15 dark:bg-white/15" />
+					<span className="ml-3 text-xs text-zinc-500 dark:text-white/40">
 						relance.skrim.dev/candidatures
 					</span>
 				</div>
 				<div className="grid grid-cols-[10rem_1fr] max-sm:grid-cols-1">
-					<div className="flex flex-col gap-1 border-r border-white/10 p-3 text-xs max-sm:hidden">
-						<span className="mb-2 rounded-full bg-white px-3 py-1.5 text-center font-medium text-black">
+					<div className="flex flex-col gap-1 border-r border-zinc-950/10 dark:border-white/10 p-3 text-xs max-sm:hidden">
+						<span className="mb-2 rounded-full bg-zinc-950 dark:bg-white px-3 py-1.5 text-center font-medium text-white dark:text-black">
 							Nouvelle candidature
 						</span>
 						{[
@@ -150,7 +157,7 @@ function Illustration() {
 						].map((l, i) => (
 							<span
 								key={l}
-								className={`rounded-lg px-2 py-1.5 ${i === 1 ? "bg-white/10 text-white" : "text-white/50"}`}
+								className={`rounded-lg px-2 py-1.5 ${i === 1 ? "bg-zinc-950/10 dark:bg-white/10 text-zinc-950 dark:text-white" : "text-zinc-500 dark:text-white/50"}`}
 							>
 								{l}
 							</span>
@@ -162,19 +169,19 @@ function Illustration() {
 							{colonnes.map(([titre, couleur, cartes]) => (
 								<div
 									key={titre}
-									className="flex flex-col gap-2 rounded-xl bg-white/[0.03] p-2"
+									className="flex flex-col gap-2 rounded-xl bg-zinc-950/[0.03] dark:bg-white/[0.03] p-2"
 								>
-									<span className="flex items-center gap-1.5 text-[11px] font-medium text-white/70">
+									<span className="flex items-center gap-1.5 text-[11px] font-medium text-zinc-700 dark:text-white/70">
 										<span className={`size-1.5 rounded-full ${couleur}`} />
 										{titre}
 									</span>
 									{cartes.map((c) => (
 										<span
 											key={c}
-											className="rounded-lg border border-white/10 bg-white/[0.04] px-2 py-2 text-[11px] leading-snug"
+											className="rounded-lg border border-zinc-950/10 dark:border-white/10 bg-zinc-950/[0.04] dark:bg-white/[0.04] px-2 py-2 text-[11px] leading-snug"
 										>
 											{c}
-											<span className="block text-white/40">
+											<span className="block text-zinc-500 dark:text-white/40">
 												Entreprise d'exemple
 											</span>
 										</span>
@@ -215,9 +222,9 @@ export function Accueil() {
 			{/* Faisceau de lumière du template, purement décoratif. */}
 			<div
 				aria-hidden="true"
-				className="pointer-events-none absolute -top-40 left-1/2 h-[42rem] w-[60rem] -translate-x-1/2 rotate-[-12deg] bg-[radial-gradient(closest-side,rgba(255,255,255,0.16),transparent)] blur-2xl"
+				className="pointer-events-none absolute -top-40 left-1/2 h-[42rem] w-[60rem] -translate-x-1/2 rotate-[-12deg] bg-[radial-gradient(closest-side,rgba(148,157,255,0.22),transparent)] dark:bg-transparent dark:bg-[radial-gradient(closest-side,rgba(255,255,255,0.16),transparent)] blur-2xl"
 			/>
-			<header className="sticky top-0 z-30 border-b border-white/5 bg-black/60 backdrop-blur-md">
+			<header className="sticky top-0 z-30 border-b border-zinc-950/5 dark:border-white/5 bg-white/80 dark:bg-black/60 backdrop-blur-md">
 				<nav
 					aria-label="Navigation de la page d'accueil"
 					className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 sm:px-6"
@@ -229,11 +236,11 @@ export function Accueil() {
 						<img
 							src="/icone.svg"
 							alt=""
-							className="size-7 rounded-lg ring-1 ring-white/20"
+							className="size-7 rounded-lg ring-1 ring-zinc-950/10 dark:ring-white/20"
 						/>
 						Relance
 					</Link>
-					<ul className="mx-auto hidden gap-6 text-sm text-white/55 md:flex">
+					<ul className="mx-auto hidden gap-6 text-sm text-zinc-600 dark:text-white/55 md:flex">
 						{[
 							["#fonctionnalites", "Fonctionnalités"],
 							["#fonctionnement", "Fonctionnement"],
@@ -241,18 +248,21 @@ export function Accueil() {
 							["#questions", "Questions"],
 						].map(([vers, libelle]) => (
 							<li key={vers}>
-								<a href={vers} className="transition-colors hover:text-white">
+								<a
+									href={vers}
+									className="transition-colors hover:text-zinc-950 dark:hover:text-white"
+								>
 									{libelle}
 								</a>
 							</li>
 						))}
 					</ul>
-					<Link
-						to="/connexion"
-						className={`${bouton} ml-auto self-center md:ml-0`}
-					>
-						Se connecter
-					</Link>
+					<div className="ml-auto flex items-center gap-3 md:ml-0">
+						<InterrupteurTheme />
+						<Link to="/connexion" className={`${bouton} self-center`}>
+							Se connecter
+						</Link>
+					</div>
 				</nav>
 			</header>
 
@@ -267,7 +277,7 @@ export function Accueil() {
 					<h1 className="max-w-4xl text-5xl leading-[1.05] font-semibold tracking-[-0.04em] text-balance sm:text-7xl">
 						Ne laissez plus une candidature sans réponse.
 					</h1>
-					<p className="max-w-2xl text-lg text-white/60">
+					<p className="max-w-2xl text-lg text-zinc-600 dark:text-white/60">
 						Relance suit vos candidatures d'alternance de l'offre à la réponse,
 						vous rappelle quand relancer et vous aide à préparer chaque envoi.
 					</p>
@@ -282,7 +292,7 @@ export function Accueil() {
 							Voir les fonctionnalités
 						</a>
 					</div>
-					<p className="text-sm text-white/40">
+					<p className="text-sm text-zinc-500 dark:text-white/40">
 						Gratuit · Sans mot de passe · Données hébergées dans l'UE
 					</p>
 				</section>
@@ -299,19 +309,24 @@ export function Accueil() {
 						<h2 id="titre-fonctionnalites" className={titreSection}>
 							Tout ce qu'il faut pour votre recherche, rien de plus
 						</h2>
-						<p className="text-white/55">
+						<p className="text-zinc-600 dark:text-white/55">
 							De la première offre trouvée à la réponse de l'entreprise, chaque
 							étape a sa place.
 						</p>
 					</div>
-					<ul className="grid w-full gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
+					<ul className="grid w-full gap-px overflow-hidden rounded-2xl border border-zinc-950/10 dark:border-white/10 bg-zinc-950/10 dark:bg-white/10 sm:grid-cols-2 lg:grid-cols-3">
 						{fonctionnalites.map((f) => (
-							<li key={f.titre} className="flex flex-col gap-3 bg-black p-6">
-								<span className="flex size-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04]">
+							<li
+								key={f.titre}
+								className="flex flex-col gap-3 bg-white dark:bg-black p-6"
+							>
+								<span className="flex size-10 items-center justify-center rounded-xl border border-zinc-950/10 dark:border-white/10 bg-zinc-950/[0.04] dark:bg-white/[0.04]">
 									<Icone d={f.icone} />
 								</span>
 								<h3 className="font-semibold tracking-tight">{f.titre}</h3>
-								<p className="text-sm text-white/55">{f.texte}</p>
+								<p className="text-sm text-zinc-600 dark:text-white/55">
+									{f.texte}
+								</p>
 							</li>
 						))}
 					</ul>
@@ -332,15 +347,17 @@ export function Accueil() {
 						{etapes.map(([titre, texte], i) => (
 							<li
 								key={titre}
-								className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-[radial-gradient(80%_100%_at_0%_0%,rgba(255,255,255,0.07),rgba(255,255,255,0.015))] p-6"
+								className="flex flex-col gap-3 rounded-2xl border border-zinc-950/10 dark:border-white/10 bg-white dark:bg-transparent dark:bg-[radial-gradient(80%_100%_at_0%_0%,rgba(255,255,255,0.07),rgba(255,255,255,0.015))] p-6"
 							>
-								<span className="text-sm font-medium text-accent-300">
+								<span className="text-sm font-medium text-accent-700 dark:text-accent-300">
 									Étape {i + 1}
 								</span>
 								<h3 className="text-lg font-semibold tracking-tight">
 									{titre}
 								</h3>
-								<p className="text-sm text-white/55">{texte}</p>
+								<p className="text-sm text-zinc-600 dark:text-white/55">
+									{texte}
+								</p>
 							</li>
 						))}
 					</ol>
@@ -349,19 +366,19 @@ export function Accueil() {
 				<section
 					id="engagements"
 					aria-labelledby="titre-engagements"
-					className="grid scroll-mt-24 items-center gap-10 rounded-3xl border border-white/10 bg-[radial-gradient(60%_80%_at_100%_0%,rgba(148,157,255,0.14),transparent)] p-8 md:grid-cols-2 md:p-12"
+					className="grid scroll-mt-24 items-center gap-10 rounded-3xl border border-zinc-950/10 dark:border-white/10 bg-[radial-gradient(60%_80%_at_100%_0%,rgba(148,157,255,0.14),transparent)] p-8 md:grid-cols-2 md:p-12"
 				>
 					<div className="flex flex-col items-start gap-4">
 						<span className={pastille}>Confidentialité</span>
 						<h2 id="titre-engagements" className={titreSection}>
 							Vos données restent les vôtres
 						</h2>
-						<p className="text-white/55">
+						<p className="text-zinc-600 dark:text-white/55">
 							Relance est un projet indépendant. Le détail de ce qui est
 							collecté et de qui le reçoit est dans la{" "}
 							<Link
 								to="/confidentialite"
-								className="text-white underline decoration-white/30 hover:decoration-white"
+								className="text-zinc-950 dark:text-white underline decoration-zinc-950/30 dark:decoration-white/30 hover:decoration-zinc-950 dark:hover:decoration-white"
 							>
 								politique de confidentialité
 							</Link>
@@ -373,11 +390,11 @@ export function Accueil() {
 							<li key={e} className="flex gap-3">
 								<span
 									aria-hidden="true"
-									className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent-400/15 text-xs text-accent-300"
+									className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-accent-400/15 text-xs text-accent-700 dark:text-accent-300"
 								>
 									✓
 								</span>
-								<span className="text-white/80">{e}</span>
+								<span className="text-zinc-800 dark:text-white/80">{e}</span>
 							</li>
 						))}
 					</ul>
@@ -394,25 +411,27 @@ export function Accueil() {
 							Les réponses avant de commencer
 						</h2>
 					</div>
-					<div className="divide-y divide-white/10 rounded-2xl border border-white/10">
+					<div className="divide-y divide-zinc-950/10 dark:divide-white/10 rounded-2xl border border-zinc-950/10 dark:border-white/10">
 						{questions.map(([q, r]) => (
 							<details key={q} className="group px-6 py-4">
 								<summary className="flex list-none items-center justify-between gap-4 font-medium">
 									{q}
 									<span
 										aria-hidden="true"
-										className="text-white/40 transition-transform group-open:rotate-45"
+										className="text-zinc-500 dark:text-white/40 transition-transform group-open:rotate-45"
 									>
 										+
 									</span>
 								</summary>
-								<p className="mt-3 text-sm text-white/60">{r}</p>
+								<p className="mt-3 text-sm text-zinc-600 dark:text-white/60">
+									{r}
+								</p>
 							</details>
 						))}
 					</div>
 				</section>
 
-				<section className="relative flex flex-col items-center gap-6 overflow-hidden rounded-3xl border border-white/10 px-6 py-16 text-center">
+				<section className="relative flex flex-col items-center gap-6 overflow-hidden rounded-3xl border border-zinc-950/10 dark:border-white/10 px-6 py-16 text-center">
 					<div
 						aria-hidden="true"
 						className="pointer-events-none absolute inset-x-0 -top-32 mx-auto h-64 w-[40rem] max-w-full bg-[radial-gradient(closest-side,rgba(148,157,255,0.3),transparent)] blur-2xl"
@@ -420,7 +439,7 @@ export function Accueil() {
 					<h2 className={`relative ${titreSection}`}>
 						Votre prochaine relance commence ici.
 					</h2>
-					<p className="relative max-w-xl text-white/60">
+					<p className="relative max-w-xl text-zinc-600 dark:text-white/60">
 						Créez votre compte en une minute avec votre adresse e-mail.
 					</p>
 					<Link
@@ -432,7 +451,7 @@ export function Accueil() {
 				</section>
 			</main>
 
-			<div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 border-t border-white/10 px-4 sm:px-6">
+			<div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 border-t border-zinc-950/10 dark:border-white/10 px-4 sm:px-6">
 				<Pied />
 				<p role="status" className={`text-sm ${discret}`}>
 					État du service : {etat}

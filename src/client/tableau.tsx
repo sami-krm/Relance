@@ -9,6 +9,8 @@ import { statistiques } from "../shared/statistiques";
 import { useRessource } from "./repertoire";
 import {
 	alerte,
+	Badge,
+	BadgeStatut,
 	bouton,
 	Chargement,
 	carte,
@@ -85,15 +87,13 @@ function LigneRappel({ r, auj }: { r: Rappel; auj: string }) {
 	const enRetard = r.date < auj;
 	return (
 		<li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-			<span
-				className={`rounded-md px-2 py-0.5 text-xs font-medium ${
-					enRetard
-						? "bg-rose-50 text-rose-800 dark:bg-rose-950/50 dark:text-rose-200"
-						: "bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300"
-				}`}
+			<Badge
+				taille="sm"
+				ton={enRetard ? "erreur" : "neutre"}
+				icone={enRetard ? "point" : "aucune"}
 			>
 				{enRetard ? `En retard · ${dateCourte(r.date)}` : dateCourte(r.date)}
-			</span>
+			</Badge>
 			<span className="min-w-0 grow">
 				{r.candidatureId ? (
 					<Link to={`/candidatures/${r.candidatureId}`} className={lien}>
@@ -117,7 +117,8 @@ export function PageTableau() {
 				Impossible de charger le tableau de bord. Rechargez la page.
 			</p>
 		);
-	if (!candidatures.data || !rappels.data) return <Chargement />;
+	if (!candidatures.data || !rappels.data)
+		return <Chargement gabarit="cartes" />;
 	if (candidatures.data.length === 0) return <Demarrage />;
 
 	const auj = aujourdhui();
@@ -179,9 +180,7 @@ export function PageTableau() {
 									key={c.id}
 									className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3"
 								>
-									<span className="rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
-										Brouillon
-									</span>
+									<BadgeStatut statut="brouillon" taille="sm" />
 									<span className="min-w-0 grow">
 										<Link to={`/candidatures/${c.id}`} className={lien}>
 											{c.poste}

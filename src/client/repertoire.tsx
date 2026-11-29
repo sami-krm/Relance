@@ -12,6 +12,7 @@ import { CandidaturesEntreprise } from "./candidatures";
 import { EstimationCorrespondance } from "./correspondance";
 import {
 	alerte,
+	Badge,
 	bouton,
 	boutonSecondaire,
 	Chargement,
@@ -303,7 +304,7 @@ export function PageEntreprise() {
 	const [edition, setEdition] = useState(false);
 	const [contactEdite, setContactEdite] = useState("");
 	const [erreur, setErreur] = useState("");
-	if (!entreprises.liste.data) return <p>Chargement…</p>;
+	if (!entreprises.liste.data) return <Chargement />;
 	const e = entreprises.liste.data.find((x) => x.id === id);
 	if (!e)
 		return (
@@ -547,8 +548,10 @@ function ListeOffres({
 							<span className="font-medium">
 								{o.intitule}
 								{o.expiree && (
-									<span className="ml-2 rounded bg-zinc-200 px-2 text-sm dark:bg-zinc-700">
-										Expirée
+									<span className="ml-2 align-middle">
+										<Badge ton="neutre" icone="croix" taille="sm">
+											Expirée
+										</Badge>
 									</span>
 								)}
 							</span>

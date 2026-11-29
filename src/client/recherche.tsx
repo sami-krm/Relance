@@ -45,7 +45,7 @@ export function PageRecherche() {
 	});
 	if (profil.isError)
 		return <p className={alerte}>Impossible de charger votre profil.</p>;
-	if (!profil.data) return <Chargement />;
+	if (!profil.data) return <Chargement gabarit="formulaire" />;
 	const p = profil.data.valeurs;
 	return (
 		<Recherche

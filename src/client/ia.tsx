@@ -8,7 +8,14 @@ import {
 	typesBrouillon,
 } from "../shared/schemas";
 import { api, json } from "./api";
-import { alerte, bouton, boutonSecondaire, champ, discret } from "./ui";
+import {
+	alerte,
+	bouton,
+	boutonSecondaire,
+	Chargement,
+	champ,
+	discret,
+} from "./ui";
 
 const useEtatIa = () =>
 	useQuery({ queryKey: ["ia"], queryFn: () => api<EtatIa>("/ia") });
@@ -143,7 +150,7 @@ export function BrouillonsIa({
 					etat.isError || donnees.isError ? (
 						<p className={alerte}>Impossible de charger l'IA.</p>
 					) : (
-						<p>Chargement…</p>
+						<Chargement texte="Chargement de l'IA…" />
 					)
 				) : !etat.data.accord ? (
 					<>

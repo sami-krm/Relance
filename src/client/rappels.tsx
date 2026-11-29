@@ -520,7 +520,7 @@ export function RappelsCandidature({
 
 export function PageParametres() {
 	const reglages = useReglages().data;
-	if (!reglages) return <p>Chargement…</p>;
+	if (!reglages) return <Chargement gabarit="formulaire" />;
 	return (
 		<>
 			<FormulaireReglages initial={reglages} />

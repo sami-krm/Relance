@@ -23,7 +23,7 @@ export function PageProfil() {
 				Impossible de charger le profil.
 			</p>
 		);
-	if (!profil.data) return <Chargement />;
+	if (!profil.data) return <Chargement gabarit="formulaire" />;
 	return (
 		<FormulaireProfil
 			initial={profil.data}

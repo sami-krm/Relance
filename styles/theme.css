@@ -2,7 +2,7 @@
    Ce fichier contient les directives propres à Tailwind (@custom-variant, @theme). Il est hors de src/ parce que
    le lint (Biome) les refuse tant que css.parser.tailwindDirectives n'est pas activé dans biome.json. */
 
-/* L'interface est toujours sombre : toutes les variantes dark: s'appliquent, quel que soit le réglage du système. */
+/* Le thème suit la classe .dark posée sur <html> par public/theme.js et l'interrupteur, pas seulement le système. */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {

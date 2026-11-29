@@ -1,19 +1,26 @@
 @import "tailwindcss";
 @import "../../styles/theme.css";
 
-/* Styles de base en CSS simple ; la palette et la variante sombre sont dans styles/theme.css. */
+/* Styles de base en CSS simple ; la palette et la variante sombre (classe .dark) sont dans styles/theme.css. */
 
 /* Dans la couche « base » : les classes utilitaires de Tailwind gardent toujours le dernier mot. */
 @layer base {
 	:root {
+		color-scheme: light;
+	}
+	:root.dark {
 		color-scheme: dark;
 	}
 	body {
-		background-color: #000;
-		color: var(--color-zinc-100);
+		background-color: var(--color-zinc-50);
+		color: var(--color-zinc-900);
 		font-feature-settings: "cv11", "ss01";
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
+	}
+	.dark body {
+		background-color: #000;
+		color: var(--color-zinc-100);
 	}
 	:focus-visible {
 		outline: 2px solid var(--color-accent-400);
@@ -51,4 +58,43 @@
 		transition-duration: 0s;
 		animation-duration: 0s;
 	}
+}
+
+/* Squelette de chargement (composant Skeleton) : un reflet qui balaie le bloc. */
+@keyframes reflet {
+	from {
+		transform: translateX(-100%);
+	}
+	to {
+		transform: translateX(100%);
+	}
+}
+.squelette {
+	position: relative;
+	overflow: hidden;
+	background-color: color-mix(in oklab, var(--color-zinc-900) 7%, transparent);
+}
+.dark .squelette {
+	background-color: rgb(255 255 255 / 0.08);
+}
+.squelette::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	transform: translateX(-100%);
+	background: linear-gradient(
+		90deg,
+		transparent,
+		rgb(255 255 255 / 0.55),
+		transparent
+	);
+	animation: reflet 1.5s linear infinite;
+}
+.dark .squelette::after {
+	background: linear-gradient(
+		90deg,
+		transparent,
+		rgb(255 255 255 / 0.12),
+		transparent
+	);
 }

@@ -128,7 +128,8 @@ export function PageCandidatures() {
 				Impossible de charger les candidatures. Rechargez la page.
 			</p>
 		);
-	if (!candidatures.liste.data || !entreprises) return <Chargement />;
+	if (!candidatures.liste.data || !entreprises)
+		return <Chargement gabarit="colonnes" />;
 	const changer = (id: string, statut: Statut) =>
 		candidatures.modifier(id, { statut }).catch((e) => setErreur(e.message));
 
@@ -143,7 +144,7 @@ export function PageCandidatures() {
 					</Link>
 				}
 			/>
-			<fieldset className="flex self-start rounded-full border border-white/10 bg-white/[0.03] p-1">
+			<fieldset className="flex self-start rounded-full border border-zinc-950/10 bg-white p-1 dark:border-white/10 dark:bg-white/[0.03]">
 				<legend className="sr-only">Affichage</legend>
 				{(["tableau", "liste"] as const).map((v) => (
 					<button
@@ -152,8 +153,8 @@ export function PageCandidatures() {
 						aria-pressed={vue === v}
 						className={`rounded-full px-4 py-1 text-sm font-medium transition-colors ${
 							vue === v
-								? "bg-white text-black"
-								: "text-white/60 hover:text-white"
+								? "bg-zinc-950 text-white dark:bg-white dark:text-black"
+								: "text-zinc-600 hover:text-zinc-950 dark:text-white/60 dark:hover:text-white"
 						}`}
 						onClick={() => setParams(v === "liste" ? { vue: "liste" } : {})}
 					>
@@ -889,7 +890,7 @@ export function PageNouvelleCandidature() {
 	const qc = useQueryClient();
 	const docs = useRessource<Document>("/documents").liste.data;
 	const offres = useRessource<Offre>("/offres").liste.data;
-	if (!docs || !offres) return <p>Chargement…</p>;
+	if (!docs || !offres) return <Chargement gabarit="formulaire" />;
 	const offreId = params.get("offre") ?? "";
 	const initial: Brouillon = {
 		mode: params.has("entreprise") ? "spontanee" : "offre",
@@ -949,7 +950,7 @@ export function PageCandidature() {
 	const [reponse, setReponse] = useState({ texte: "", date: aujourdhui() });
 	const idForm = useId();
 
-	if (!candidatures.liste.data) return <p>Chargement…</p>;
+	if (!candidatures.liste.data) return <Chargement gabarit="liste" />;
 	const c = candidatures.liste.data.find((x) => x.id === id);
 	if (!c)
 		return (
