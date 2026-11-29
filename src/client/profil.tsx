@@ -1,9 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { type Profil, sectionsProfil } from "../shared/schemas";
+import { analyserCv, type SuggestionsCv } from "../shared/cv";
+import { type Document, type Profil, sectionsProfil } from "../shared/schemas";
 import { api, json } from "./api";
 import { authClient } from "./auth";
-import { alerte, bouton, Chargement, champ, discret, EnTete } from "./ui";
+import { texteDuCv } from "./lectureCv";
+import {
+	alerte,
+	bouton,
+	boutonSecondaire,
+	Chargement,
+	champ,
+	Deroulant,
+	discret,
+	EnTete,
+	lien,
+	succes,
+} from "./ui";
 
 const typesInput: Record<string, string> = {
 	tel: "tel",
@@ -87,6 +100,10 @@ function FormulaireProfil({
 				titre="Profil"
 				description="Tous les champs sont facultatifs. Seules les informations cochées « Utilisable dans mes candidatures » sont reprises : dans l'aperçu d'envoi, et dans les brouillons de l'IA si vous l'avez accepté."
 			/>
+			<RemplirDepuisCv
+				valeurs={valeurs}
+				onAppliquer={(v) => setValeurs({ ...valeurs, ...v })}
+			/>
 
 			{sectionsProfil.map((section, i) => (
 				<fieldset
@@ -166,5 +183,163 @@ function FormulaireProfil({
 				</p>
 			)}
 		</form>
+	);
+}
+
+const libelles: Record<string, string> = Object.fromEntries(
+	sectionsProfil.flatMap((sec) => sec.champs.map((c) => [c.cle, c.libelle])),
+);
+
+// Préremplit le profil depuis un CV importé. La lecture se fait dans le navigateur : le CV n'est envoyé nulle part.
+function RemplirDepuisCv({
+	valeurs,
+	onAppliquer,
+}: {
+	valeurs: Record<string, string | undefined>;
+	onAppliquer: (v: Record<string, string>) => void;
+}) {
+	const docs = useQuery({
+		queryKey: ["documents"],
+		queryFn: () => api<Document[]>("/documents"),
+	});
+	const cvs = (docs.data ?? []).filter((d) => d.type === "cv");
+	const [cvId, setCvId] = useState("");
+	const [suggestions, setSuggestions] = useState<SuggestionsCv>();
+	const [choix, setChoix] = useState<Set<string>>(new Set());
+	const [etat, setEtat] = useState<"" | "lecture" | "applique">("");
+	const [erreur, setErreur] = useState("");
+	const choisi =
+		cvs.find((c) => c.id === cvId) ?? cvs.find((c) => c.parDefaut) ?? cvs[0];
+
+	async function lire() {
+		if (!choisi) return;
+		setEtat("lecture");
+		setErreur("");
+		setSuggestions(undefined);
+		try {
+			const trouve = analyserCv(
+				await texteDuCv(choisi.id, choisi.format === "docx" ? "docx" : "pdf"),
+			);
+			if (!Object.keys(trouve).length)
+				setErreur(
+					"Aucune information lisible dans ce CV (un PDF scanné en image ne contient pas de texte).",
+				);
+			setSuggestions(trouve);
+			// Cochées d'office : seulement les champs encore vides.
+			setChoix(new Set(Object.keys(trouve).filter((k) => !valeurs[k]?.trim())));
+		} catch (e) {
+			setErreur((e as Error).message);
+		} finally {
+			setEtat("");
+		}
+	}
+
+	return (
+		<Deroulant
+			titre="Remplir depuis mon CV"
+			aide="Relance lit votre CV sur cet appareil et vous propose des valeurs à vérifier."
+		>
+			{cvs.length === 0 ? (
+				<p className={`text-sm ${discret}`}>
+					Importez d'abord votre CV dans vos{" "}
+					<a href="/documents" className={lien}>
+						documents
+					</a>
+					.
+				</p>
+			) : (
+				<div className="flex flex-col gap-4">
+					<div className="flex flex-wrap items-end gap-2">
+						<label className="flex flex-col gap-1.5 text-sm font-medium">
+							CV à lire
+							<select
+								value={choisi?.id ?? ""}
+								onChange={(e) => setCvId(e.target.value)}
+								className={champ}
+							>
+								{cvs.map((c) => (
+									<option key={c.id} value={c.id}>
+										{c.nom}
+									</option>
+								))}
+							</select>
+						</label>
+						<button
+							type="button"
+							className={boutonSecondaire}
+							onClick={lire}
+							disabled={etat === "lecture"}
+						>
+							{etat === "lecture" ? "Lecture…" : "Lire le CV"}
+						</button>
+					</div>
+					<p className={`text-xs ${discret}`}>
+						Le CV est lu dans votre navigateur et n'est envoyé à aucun service.
+					</p>
+					{erreur && (
+						<p role="alert" className={alerte}>
+							{erreur}
+						</p>
+					)}
+					{suggestions && Object.keys(suggestions).length > 0 && (
+						<fieldset className="flex flex-col gap-2">
+							<legend className="mb-2 text-sm font-medium">
+								Informations trouvées : cochez celles à reprendre
+							</legend>
+							{Object.entries(suggestions).map(([cle, val]) => (
+								<label
+									key={cle}
+									className="flex items-start gap-3 rounded-xl border border-zinc-950/10 p-3 dark:border-white/10"
+								>
+									<input
+										type="checkbox"
+										className="mt-1"
+										checked={choix.has(cle)}
+										onChange={() =>
+											setChoix((avant) => {
+												const apres = new Set(avant);
+												if (!apres.delete(cle)) apres.add(cle);
+												return apres;
+											})
+										}
+									/>
+									<span className="flex min-w-0 flex-col text-sm">
+										<span className="font-medium">{libelles[cle] ?? cle}</span>
+										<span className="break-words">{val}</span>
+										{valeurs[cle]?.trim() && (
+											<span className={`text-xs ${discret}`}>
+												Actuellement : {valeurs[cle]}
+											</span>
+										)}
+									</span>
+								</label>
+							))}
+							<button
+								type="button"
+								className={`${bouton} mt-2`}
+								disabled={choix.size === 0}
+								onClick={() => {
+									onAppliquer(
+										Object.fromEntries(
+											Object.entries(suggestions).filter(([k]) => choix.has(k)),
+										) as Record<string, string>,
+									);
+									setEtat("applique");
+									setSuggestions(undefined);
+								}}
+							>
+								Reprendre la sélection
+							</button>
+						</fieldset>
+					)}
+					{etat === "applique" && (
+						<p role="status" className={succes}>
+							Champs remplis. Vérifiez-les, puis enregistrez le profil en bas de
+							la page.
+						</p>
+					)}
+				</div>
+			)}
+		</Deroulant>
 	);
 }

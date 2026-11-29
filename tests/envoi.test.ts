@@ -107,17 +107,37 @@ it("montre l'aperçu puis conserve exactement ce qui a été transmis", async ()
 	expect((await confirmer(cookie, id, "email")).status).toBe(409);
 });
 
-it("bloque l'envoi sans destinataire et protège les autres comptes", async () => {
+it("accepte un e-mail sans destinataire, bloque le site sans lien et protège les autres comptes", async () => {
 	const { cookie, id } = await preparer("envoi-2@exemple.test", false);
 	const a = await apercu(cookie, id, "email");
-	expect(a.destinataire).toBe("");
-	expect(a.bloquant).not.toBe("");
-	expect((await confirmer(cookie, id, "email")).status).toBe(400);
+	// Sans contact : la messagerie s'ouvrira sans destinataire, l'envoi n'est pas bloqué.
+	expect(a).toMatchObject({ destinataire: "", bloquant: "" });
 	expect((await confirmer(cookie, id, "fax")).status).toBe(400);
+
+	const entrepriseId = (
+		await (
+			await api(cookie, "/entreprises", {
+				method: "POST",
+				...json({ nom: "Autre entreprise" }),
+			})
+		).json<{ id: string }>()
+	).id;
+	const sansLien = (
+		await (
+			await api(cookie, "/candidatures", {
+				method: "POST",
+				...json({ entrepriseId, poste: "Candidature spontanée" }),
+			})
+		).json<{ id: string }>()
+	).id;
+	expect((await apercu(cookie, sansLien, "site")).bloquant).not.toBe("");
+	expect((await confirmer(cookie, sansLien, "site")).status).toBe(400);
 
 	const autre = await connecter("envoi-3@exemple.test");
 	expect((await api(autre, `/candidatures/${id}/envoi?mode=site`)).status).toBe(
 		404,
 	);
 	expect((await confirmer(autre, id, "site")).status).toBe(404);
+
+	expect((await confirmer(cookie, id, "email")).status).toBe(200);
 });

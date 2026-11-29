@@ -36,7 +36,12 @@ const prediction = [
 ];
 
 // Simule les services externes et garde les URL et corps envoyés.
-function simuler(reponses: { romeo?: Response; lba?: unknown[] }) {
+function simuler(reponses: {
+	romeo?: Response;
+	lba?: unknown[];
+	adzuna?: unknown[] | Response;
+	lbb?: unknown;
+}) {
 	const appels: { url: string; corps?: string }[] = [];
 	vi.spyOn(globalThis, "fetch").mockImplementation(async (entree, init) => {
 		const url = String(entree);
@@ -53,6 +58,12 @@ function simuler(reponses: { romeo?: Response; lba?: unknown[] }) {
 			return reponses.romeo?.clone() ?? Response.json(prediction);
 		if (url.includes("apprentissage.beta.gouv.fr"))
 			return Response.json({ jobs: reponses.lba ?? [], recruiters: [] });
+		if (url.includes("api.adzuna.com"))
+			return reponses.adzuna instanceof Response
+				? reponses.adzuna.clone()
+				: Response.json({ results: reponses.adzuna ?? [] });
+		if (url.includes("labonneboite"))
+			return Response.json(reponses.lbb ?? { hits: 0, items: [] });
 		throw new Error(`appel inattendu ${url}`);
 	});
 	return appels;
@@ -69,7 +80,10 @@ it("cherche sur La bonne alternance avec les métiers reconnus par ROMEO", async
 	);
 	expect(res.status).toBe(200);
 	const r = await res.json<ResultatRecherche>();
-	expect(r.sources).toEqual([{ nom: "La bonne alternance", ok: true }]);
+	expect(r.sources).toEqual([
+		{ nom: "La bonne alternance", ok: true },
+		{ nom: "Adzuna", ok: true },
+	]);
 	expect(r.metiers).toEqual([
 		"Études et développement informatique",
 		"Réalisation de contenus multimédias",
@@ -313,4 +327,98 @@ it("limite les recherches et les lectures de liens par compte", async () => {
 	const autre = await connecter("recherche-limite-2@exemple.test");
 	simuler({});
 	expect((await api(autre, "/recherche?ville=Lyon")).status).toBe(200);
+});
+
+it("réunit La bonne alternance et Adzuna, sans doublon entre les deux", async () => {
+	const cookie = await connecter("recherche-adzuna@exemple.test");
+	const appels = simuler({
+		lba: [offreLBA("a", "Développeur web")],
+		adzuna: [
+			{
+				id: 42,
+				title: "<strong>Développeur</strong> web",
+				company: { display_name: "Atelier inventé" },
+				location: { display_name: "Lyon" },
+				redirect_url: "https://www.adzuna.fr/details/42",
+				created: "2026-11-25T08:00:00Z",
+				description: "Alternance en <b>React</b>",
+			},
+			{
+				id: 43,
+				title: "Assistant RH",
+				company: { display_name: "Studio inventé" },
+				location: { display_name: "Lyon" },
+				redirect_url: "https://www.adzuna.fr/details/43",
+			},
+		],
+	});
+	const r = await (
+		await api(cookie, "/recherche?motsCles=web&ville=Lyon&distance=15")
+	).json<ResultatRecherche>();
+	// L'offre Adzuna identique à celle de La bonne alternance n'apparaît qu'une fois.
+	expect(r.offres.map((o) => `${o.source}:${o.idSource}`)).toEqual([
+		"La bonne alternance:a",
+		"Adzuna:43",
+	]);
+	const appel = new URL(
+		appels.find((a) => a.url.includes("adzuna"))?.url ?? "",
+	);
+	expect(appel.searchParams.get("what")).toBe("web alternance");
+	expect(appel.searchParams.get("where")).toBe("Lyon");
+	expect(appel.searchParams.get("distance")).toBe("15");
+
+	simuler({ adzuna: new Response("panne", { status: 500 }) });
+	const panne = await (
+		await api(cookie, "/recherche?motsCles=web&ville=Lyon")
+	).json<ResultatRecherche>();
+	expect(panne.sources[1]).toMatchObject({ nom: "Adzuna", ok: false });
+	expect(panne.sources[0]).toMatchObject({ ok: true });
+});
+
+it("trouve des entreprises qui recrutent avec La Bonne Boîte", async () => {
+	const cookie = await connecter("recherche-lbb@exemple.test");
+	const appels = simuler({
+		lbb: {
+			hits: 1,
+			items: [
+				{
+					siret: "12345678900011",
+					company_name: "Atelier inventé",
+					city: "Lyon",
+					naf_label: "Programmation informatique",
+					headcount_min: "10",
+					headcount_max: "19",
+					is_high_potential: true,
+				},
+			],
+		},
+	});
+	const r = await (
+		await api(cookie, "/recherche/entreprises?motsCles=web&ville=Lyon")
+	).json<{
+		entreprises: unknown[];
+		metiers: string[];
+	}>();
+	expect(r.entreprises).toEqual([
+		{
+			id: "12345678900011",
+			nom: "Atelier inventé",
+			ville: "Lyon",
+			secteur: "Programmation informatique",
+			effectif: "10 à 19 salariés",
+			fortPotentiel: true,
+		},
+	]);
+	const appel = new URL(
+		appels.find((a) => a.url.includes("labonneboite"))?.url ?? "",
+	);
+	expect(appel.searchParams.getAll("rome")).toEqual(["M1805", "E1205"]);
+	expect(appel.searchParams.get("latitude")).toBe("45.76");
+	// Jeton demandé pour le scope de La Bonne Boîte, à part de celui de ROMEO.
+	expect(appels.some((a) => a.corps?.includes("api_labonneboitev2"))).toBe(
+		true,
+	);
+	expect((await api(cookie, "/recherche/entreprises?ville=Lyon")).status).toBe(
+		400,
+	);
 });

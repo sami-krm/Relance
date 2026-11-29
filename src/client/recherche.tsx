@@ -4,11 +4,13 @@ import { Link } from "react-router";
 import {
 	type Entreprise,
 	memeOffre,
+	normaliser,
 	type Offre,
 	type OffreLue,
 	type OffreTrouvee,
 	type Profil,
 	type RechercheEnregistree,
+	type ResultatEntreprises,
 	type ResultatRecherche,
 	SOURCE_LIEN,
 } from "../shared/schemas";
@@ -17,9 +19,11 @@ import { EstimationCorrespondance } from "./correspondance";
 import { useRessource } from "./repertoire";
 import {
 	alerte,
+	Badge,
 	bouton,
 	boutonSecondaire,
 	Chargement,
+	carte,
 	champ,
 	discret,
 	EnTete,
@@ -33,8 +37,6 @@ type Criteres = {
 	debut: string;
 };
 
-const carte =
-	"flex flex-col gap-1 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900";
 const dateFr = (iso: string) =>
 	iso ? new Date(`${iso}T00:00`).toLocaleDateString("fr-FR") : "";
 
@@ -63,9 +65,25 @@ function Recherche({ initial }: { initial: Criteres }) {
 	const id = useId();
 	const [saisie, setSaisie] = useState(initial);
 	const [criteres, setCriteres] = useState<Criteres>();
+	// Deux façons de chercher : des offres publiées, ou des entreprises qui recrutent (candidature spontanée).
+	const [mode, setMode] = useState<"offres" | "entreprises">("offres");
+	const parametres = () =>
+		new URLSearchParams({
+			motsCles: criteres?.motsCles ?? "",
+			ville: criteres?.ville ?? "",
+			distance: criteres?.distance || "30",
+		});
+	const entreprises = useQuery({
+		queryKey: ["recherche-entreprises", criteres],
+		enabled: !!criteres && mode === "entreprises",
+		staleTime: 10 * 60 * 1000,
+		retry: false,
+		queryFn: () =>
+			api<ResultatEntreprises>(`/recherche/entreprises?${parametres()}`),
+	});
 	const resultat = useQuery({
 		queryKey: ["recherche", criteres],
-		enabled: !!criteres,
+		enabled: !!criteres && mode === "offres",
 		// Les sources limitent leurs appels : on ne relance pas une recherche déjà faite.
 		staleTime: 10 * 60 * 1000,
 		retry: false,
@@ -109,6 +127,35 @@ function Recherche({ initial }: { initial: Criteres }) {
 					</>
 				}
 			/>
+			<fieldset className="flex self-start rounded-full border border-zinc-950/10 bg-white p-1 dark:border-white/10 dark:bg-white/[0.03]">
+				<legend className="sr-only">Que cherchez-vous ?</legend>
+				{(
+					[
+						["offres", "Offres publiées"],
+						["entreprises", "Entreprises qui recrutent"],
+					] as const
+				).map(([v, libelle]) => (
+					<button
+						key={v}
+						type="button"
+						aria-pressed={mode === v}
+						onClick={() => setMode(v)}
+						className={`rounded-full px-4 py-1 text-sm font-medium transition-colors ${
+							mode === v
+								? "bg-zinc-950 text-white dark:bg-white dark:text-black"
+								: "text-zinc-600 hover:text-zinc-950 dark:text-white/60 dark:hover:text-white"
+						}`}
+					>
+						{libelle}
+					</button>
+				))}
+			</fieldset>
+			{mode === "entreprises" && (
+				<p className={`text-sm ${discret}`}>
+					La Bonne Boîte (France Travail) repère les entreprises qui devraient
+					recruter dans les 6 mois : idéal pour une candidature spontanée.
+				</p>
+			)}
 			<Enregistrees onRelancer={relancer} />
 			<form onSubmit={chercher} className="flex flex-col gap-3">
 				<div className="flex flex-col gap-1">
@@ -168,11 +215,15 @@ function Recherche({ initial }: { initial: Criteres }) {
 					type="submit"
 					className={bouton}
 					disabled={
-						resultat.isFetching ||
+						(mode === "offres"
+							? resultat.isFetching
+							: entreprises.isFetching) ||
 						(!saisie.motsCles.trim() && !saisie.ville.trim())
 					}
 				>
-					{resultat.isFetching ? "Recherche…" : "Rechercher"}
+					{(mode === "offres" ? resultat.isFetching : entreprises.isFetching)
+						? "Recherche…"
+						: "Rechercher"}
 				</button>
 			</form>
 
@@ -181,11 +232,19 @@ function Recherche({ initial }: { initial: Criteres }) {
 					{resultat.error.message}
 				</p>
 			)}
-			{resultat.data && criteres && (
+			{mode === "offres" && resultat.data && criteres && (
 				<>
 					<Enregistrer key={JSON.stringify(criteres)} criteres={criteres} />
 					<Resultats resultat={resultat.data} debut={criteres.debut} />
 				</>
+			)}
+			{mode === "entreprises" && entreprises.isError && (
+				<p role="alert" className={alerte}>
+					{entreprises.error.message}
+				</p>
+			)}
+			{mode === "entreprises" && entreprises.data && (
+				<ResultatsEntreprises resultat={entreprises.data} />
 			)}
 			<AjoutParLien />
 			<Sources />
@@ -609,6 +668,79 @@ function AjoutParLien() {
 	);
 }
 
+// Entreprises qui recrutent : on peut les ajouter, puis leur écrire une candidature spontanée.
+function ResultatsEntreprises({ resultat }: { resultat: ResultatEntreprises }) {
+	const mesEntreprises = useRessource<Entreprise>("/entreprises");
+	const [erreur, setErreur] = useState("");
+	const existante = (nom: string) =>
+		mesEntreprises.liste.data?.find(
+			(e) => normaliser(e.nom) === normaliser(nom),
+		);
+	return (
+		<section aria-live="polite" className="flex flex-col gap-3">
+			{resultat.metiers.length > 0 && (
+				<p className={discret}>
+					Métiers recherchés : {resultat.metiers.join(", ")}.
+				</p>
+			)}
+			{resultat.message && <p className={alerte}>{resultat.message}</p>}
+			{erreur && (
+				<p role="alert" className={alerte}>
+					{erreur}
+				</p>
+			)}
+			<h2>
+				{resultat.entreprises.length} entreprise
+				{resultat.entreprises.length > 1 ? "s" : ""}
+			</h2>
+			<ul className="grid gap-3 sm:grid-cols-2">
+				{resultat.entreprises.map((e) => {
+					const deja = existante(e.nom);
+					return (
+						<li key={e.id || e.nom} className={carte}>
+							<span className="flex flex-wrap items-center gap-2">
+								<span className="font-medium">{e.nom}</span>
+								{e.fortPotentiel && (
+									<Badge ton="succes" icone="coche" taille="sm">
+										Fort potentiel
+									</Badge>
+								)}
+							</span>
+							<span className={`text-sm ${discret}`}>
+								{[e.ville, e.secteur, e.effectif].filter(Boolean).join(" · ")}
+							</span>
+							{deja ? (
+								<Link
+									to={`/candidatures/nouvelle?entreprise=${deja.id}`}
+									className={`${boutonSecondaire} self-start`}
+								>
+									Candidature spontanée
+								</Link>
+							) : (
+								<button
+									type="button"
+									className={`${boutonSecondaire} self-start`}
+									onClick={() =>
+										mesEntreprises
+											.creer({
+												nom: e.nom.slice(0, 200),
+												ville: e.ville.slice(0, 200),
+												secteur: e.secteur.slice(0, 200),
+											})
+											.catch((err) => setErreur((err as Error).message))
+									}
+								>
+									Ajouter à mes entreprises
+								</button>
+							)}
+						</li>
+					);
+				})}
+			</ul>
+		</section>
+	);
+}
+
 // Les sources réellement utilisées, sans en promettre d'autres.
 function Sources() {
 	return (
@@ -621,6 +753,16 @@ function Sources() {
 					<strong>La bonne alternance</strong> (API officielle de l'État) : les
 					offres d'alternance de France Travail et de nombreux sites
 					partenaires.
+				</li>
+				<li>
+					<strong>Adzuna</strong> (API officielle de l'agrégateur Adzuna) : des
+					offres d'emploi de nombreux sites, limitées à celles qui parlent
+					d'alternance. Chaque offre renvoie vers Adzuna.
+				</li>
+				<li>
+					<strong>La Bonne Boîte</strong> (API de France Travail) : les
+					entreprises qui devraient recruter dans les 6 mois, pour vos
+					candidatures spontanées.
 				</li>
 				<li>
 					<strong>ROMEO</strong> (API de France Travail) : reconnaît les métiers
@@ -640,8 +782,8 @@ function Sources() {
 			<p className={`mt-3 text-sm ${discret}`}>
 				L'API « Offres d'emploi » de France Travail n'est pas proposée aux
 				nouvelles applications : ses offres d'alternance arrivent par La bonne
-				alternance. Les autres sites (LinkedIn, Indeed…) ne sont pas interrogés
-				; ajoutez leurs offres à la main.
+				alternance. LinkedIn et Indeed ne sont pas interrogés directement ;
+				ajoutez leurs offres depuis leur lien ou à la main.
 			</p>
 			<p className={`mt-2 text-sm ${discret}`}>
 				Chaque matin, les offres ajoutées depuis La bonne alternance sont

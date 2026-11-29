@@ -69,17 +69,20 @@
 - Entreprises, contacts rattachés et offres saisies à la main, avec leur source et leur statut d'expiration.
 
 ### 🔎 Recherche d'offres
-- Recherche d'offres d'alternance via l'API officielle **La bonne alternance**, qui inclut les offres de France Travail.
+- Recherche d'offres d'alternance via les API officielles **La bonne alternance** (qui inclut les offres de France Travail) et **Adzuna**, résultats fusionnés sans doublon.
+- **Entreprises qui recrutent** (La Bonne Boîte, France Travail) pour les candidatures spontanées.
 - Les mots-clés sont traduits en métiers du ROME par **ROMEO** (France Travail), affichés avec les résultats.
 - Filtres préremplis depuis le profil : métier, ville, distance, date de début.
 - **Ajout en un clic** à « Mes offres », avec la source ; l'entreprise est retrouvée ou créée.
 - **Doublons repérés** : même identifiant à la source, ou même entreprise, même intitulé et même ville.
 - **Recherches enregistrées** avec leurs filtres, relancées en un clic.
 - **Ajout depuis un lien** : Relance lit la page de l'offre (données schema.org `JobPosting`, sinon titre et description) et préremplit le formulaire ; une page illisible passe en saisie manuelle. Seules les adresses web publiques sont lues.
+- **Profil prérempli depuis le CV** (PDF ou DOCX), lu dans le navigateur : le CV n'est envoyé nulle part, et chaque valeur est proposée avant d'être reprise.
 - **Offres expirées signalées** : chaque matin, les offres ajoutées sont vérifiées auprès de La bonne alternance (pourvue, annulée, retirée ou date passée).
 
 ### ✍️ Brouillons avec l'IA (V2)
 - Lettre de motivation, e-mail de relance, e-mail de candidature spontanée et réponses aux questions d'un formulaire, rédigés par **Cloudflare Workers AI** (Mistral Small 3.1). **Jamais de CV.**
+- **Modèles de lettre** au choix, remplis avec le profil et la candidature ; ce qui manque reste en « [à compléter] ».
 - **Accord préalable** après avoir vu exactement les données envoyées : seuls les champs du profil autorisés au partage et la candidature concernée. Accord retirable dans les paramètres.
 - Le modèle n'utilise que ces données et écrit « [à compléter] » plutôt que d'inventer. Le texte reste un brouillon modifiable.
 - **10 brouillons par jour et par compte** ; quota atteint ou service indisponible : Relance le dit, sans repli vers un service payant.
@@ -175,7 +178,7 @@ npm run db:migrate:remote   # migrations sur la base D1 en ligne
 npm run deploy              # build Vite puis déploiement du Worker
 ```
 
-Les secrets se posent une fois avec `npx wrangler secret put` : `BETTER_AUTH_SECRET`, `BREVO_API_KEY`, `FRANCE_TRAVAIL_CLIENT_ID` et `FRANCE_TRAVAIL_CLIENT_SECRET` (application francetravail.io abonnée à ROMEO v2), et `LBA_API_TOKEN` (clé de production de l'API La bonne alternance). Chaque push sur `main` est déployé par GitHub Actions après les vérifications.
+Les secrets se posent une fois avec `npx wrangler secret put` : `BETTER_AUTH_SECRET`, `BREVO_API_KEY`, `FRANCE_TRAVAIL_CLIENT_ID` et `FRANCE_TRAVAIL_CLIENT_SECRET` (application francetravail.io abonnée à ROMEO v2), et `LBA_API_TOKEN` (clé de production de l'API La bonne alternance), et facultativement `ADZUNA_APP_ID` et `ADZUNA_APP_KEY` (compte développeur Adzuna). L'application francetravail.io doit être abonnée à ROMEO v2 et à La Bonne Boîte v2. Chaque push sur `main` est déployé par GitHub Actions après les vérifications.
 
 ## Structure du projet
 

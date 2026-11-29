@@ -311,7 +311,7 @@ export function ajouterJours(iso: string, jours: number) {
 
 // Recherche d'offres (V1.5) : les offres des sources officielles, ramenées à un même format.
 // France Travail ne publie plus son API Offres d'emploi : ses offres arrivent via La bonne alternance.
-export const sourcesOffres = ["La bonne alternance"] as const;
+export const sourcesOffres = ["La bonne alternance", "Adzuna"] as const;
 export type SourceOffres = (typeof sourcesOffres)[number];
 
 export const rechercheSchema = z.object({
@@ -466,4 +466,19 @@ export type ApercuEnvoi = Envoi & {
 	manquants: string[];
 	// Sans destinataire (e-mail du contact ou lien de l'offre), l'envoi ne peut pas être confirmé.
 	bloquant: string;
+};
+
+// Entreprises qui recrutent (La Bonne Boîte), pour les candidatures spontanées.
+export type EntrepriseTrouvee = {
+	id: string;
+	nom: string;
+	ville: string;
+	secteur: string;
+	effectif: string;
+	fortPotentiel: boolean;
+};
+export type ResultatEntreprises = {
+	entreprises: EntrepriseTrouvee[];
+	metiers: string[];
+	message?: string;
 };

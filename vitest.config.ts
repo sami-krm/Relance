@@ -17,6 +17,8 @@ export default defineConfig({
 					FRANCE_TRAVAIL_CLIENT_ID: "id-de-test",
 					FRANCE_TRAVAIL_CLIENT_SECRET: "secret-de-test",
 					LBA_API_TOKEN: "jeton-de-test",
+					ADZUNA_APP_ID: "id-de-test",
+					ADZUNA_APP_KEY: "cle-de-test",
 				},
 			},
 		})),

@@ -176,11 +176,11 @@ async function apercuEnvoi(
 		reponses: ligne.reponses,
 		coordonnees,
 		manquants,
-		bloquant: destinataire
-			? ""
-			: mode === "email"
-				? "Ajoutez un contact avec une adresse e-mail à cette candidature."
-				: "Ajoutez le lien de l'offre à cette candidature.",
+		// Par e-mail, un destinataire est facultatif : la messagerie s'ouvre et l'utilisateur le saisit lui-même.
+		bloquant:
+			mode === "site" && !destinataire
+				? "Ajoutez le lien de l'offre à cette candidature."
+				: "",
 	};
 }
 

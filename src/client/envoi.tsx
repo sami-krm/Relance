@@ -19,7 +19,11 @@ function Detail({ e }: { e: Envoi }) {
 		["Entreprise", e.entreprise],
 		["Poste", e.poste],
 		["Mode d'envoi", modesEnvoi[e.mode]],
-		[e.mode === "email" ? "Destinataire" : "Site destinataire", e.destinataire],
+		[
+			e.mode === "email" ? "Destinataire" : "Site destinataire",
+			e.destinataire ||
+				(e.mode === "email" ? "À saisir dans votre messagerie" : ""),
+		],
 		[
 			"Lien de l'offre",
 			e.lien && (
@@ -189,7 +193,7 @@ export function PreparerEnvoi({ c }: { c: Candidature }) {
 										{modesEnvoi[m]}
 										<span className={`block text-sm ${discret}`}>
 											{m === "email"
-												? "Relance ouvre votre messagerie avec la lettre ; vous joignez le CV et envoyez vous-même."
+												? "Relance ouvre un nouveau message dans votre messagerie, avec la lettre : gardez-le en brouillon ou envoyez-le, après avoir joint votre CV."
 												: "Relance ouvre le site de l'offre ; vous y postulez vous-même."}
 										</span>
 									</span>

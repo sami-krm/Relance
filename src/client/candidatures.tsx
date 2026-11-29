@@ -14,6 +14,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { modelesLettre, remplirModele } from "../shared/modeles";
 import {
 	type Candidature,
 	type Contact,
@@ -23,6 +24,7 @@ import {
 	type Evenement,
 	libellesStatut,
 	type Offre,
+	type Profil,
 	type Statut,
 	statuts,
 } from "../shared/schemas";
@@ -590,6 +592,10 @@ function FormulaireCandidature({
 	const offres = useRessource<Offre>("/offres").liste.data ?? [];
 	const contacts = useRessource<Contact>("/contacts").liste.data ?? [];
 	const docs = useRessource<Document>("/documents").liste.data ?? [];
+	const profil = useQuery({
+		queryKey: ["profil"],
+		queryFn: () => api<Profil>("/profil"),
+	}).data;
 	const [b, setB] = useState(initial);
 	const [erreur, setErreur] = useState("");
 	const [enCours, setEnCours] = useState(false);
@@ -910,6 +916,44 @@ function FormulaireCandidature({
 								.
 							</>
 						),
+					)}
+					{champLibelle(
+						"modele-relance",
+						"Partir d'un modèle de lettre (facultatif)",
+						<select
+							id={`${id}-modele-relance`}
+							value=""
+							onChange={(e) => {
+								const m = modelesLettre.find((x) => x.id === e.target.value);
+								if (!m) return;
+								if (
+									b.lettre.trim() &&
+									!window.confirm(
+										"Remplacer la lettre déjà saisie par ce modèle ?",
+									)
+								)
+									return;
+								maj({
+									lettre: remplirModele(m.texte, {
+										...profil?.valeurs,
+										competences: profil?.valeurs.competences
+											?.split(/\n+/)
+											.join(", "),
+										poste: b.poste,
+										entreprise: nomEntreprise(entrepriseChoisie),
+									}),
+								});
+							}}
+							className={champ}
+						>
+							<option value="">Choisir un modèle…</option>
+							{modelesLettre.map((m) => (
+								<option key={m.id} value={m.id}>
+									{m.nom} : {m.description}
+								</option>
+							))}
+						</select>,
+						"Rempli avec votre profil et cette candidature ; chaque « [à compléter] » reste à écrire.",
 					)}
 					{lettres.length > 0 &&
 						champLibelle(
