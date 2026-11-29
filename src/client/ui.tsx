@@ -8,6 +8,7 @@ import {
 } from "react-router";
 import { libellesStatut, type Statut } from "../shared/schemas";
 import { authClient } from "./auth";
+import { InviteInstallation } from "./installation";
 
 /* ------------------------------------------------------------------ *
  * Styles partagés : chaque classe a sa version claire et sa version
@@ -720,6 +721,7 @@ export function EspaceConnecte() {
 					<Pied />
 				</div>
 			</div>
+			<InviteInstallation />
 		</div>
 	);
 }
