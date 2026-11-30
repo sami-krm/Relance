@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/apercu.png" alt="Tableau de bord de Relance : candidatures en cours, envoyées cette semaine et ce mois-ci, entretiens à venir, taux de réponse" width="100%">
+  <img src="docs/apercu.png" alt="Tableau de bord de Relance : relances en retard et brouillons à envoyer, entretiens à venir, candidatures en cours et taux de réponse" width="100%">
 </p>
 
 <p align="center">
