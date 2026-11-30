@@ -1,4 +1,4 @@
-# Seules la page d'accueil et les pages légales ont un intérêt public.
+# Seules la page d'accueil et les pages legales ont un interet public.
 User-agent: *
 Allow: /
 Disallow: /api/
