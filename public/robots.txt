@@ -1,0 +1,16 @@
+# Seules la page d'accueil et les pages légales ont un intérêt public.
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /connexion
+Disallow: /tableau
+Disallow: /candidatures
+Disallow: /rappels
+Disallow: /recherche
+Disallow: /offres
+Disallow: /entreprises
+Disallow: /profil
+Disallow: /documents
+Disallow: /parametres
+
+Sitemap: https://relance.skrim.dev/sitemap.xml

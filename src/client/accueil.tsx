@@ -8,6 +8,7 @@ import {
 	InterrupteurTheme,
 	Pied,
 	succes,
+	useTitre,
 } from "./ui";
 
 // Page d'accueil publique, dans l'esprit du template Projectise. Tout ce qui est dit ici existe dans l'application :
@@ -200,6 +201,7 @@ function Illustration() {
 }
 
 export function Accueil() {
+	useTitre();
 	const session = authClient.useSession();
 	const [params] = useSearchParams();
 	const sante = useQuery({

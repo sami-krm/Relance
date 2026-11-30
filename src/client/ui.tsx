@@ -5,6 +5,7 @@ import {
 	NavLink,
 	Outlet,
 	ScrollRestoration,
+	useLocation,
 } from "react-router";
 import { libellesStatut, type Statut } from "../shared/schemas";
 import { authClient } from "./auth";
@@ -443,9 +444,29 @@ export function InterrupteurTheme() {
 }
 
 // Pages publiques (connexion, mentions) : une colonne étroite et centrée.
-export function Page({ children }: { children: ReactNode }) {
+export const titreSite = "Relance · Suivi de candidatures d'alternance";
+
+// Titre de l'onglet ; sans argument, celui de la page d'accueil.
+export function useTitre(titre?: string) {
+	useEffect(() => {
+		document.title = titre ? `${titre} · Relance` : titreSite;
+	}, [titre]);
+}
+
+// React place cette balise dans <head> : les pages privées ou sans contenu restent hors de Google.
+const pasIndexer = <meta name="robots" content="noindex" />;
+
+export function Page({
+	titre,
+	children,
+}: {
+	titre: string;
+	children: ReactNode;
+}) {
+	useTitre(titre);
 	return (
 		<div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
+			{pasIndexer}
 			<div className="flex items-center justify-between pt-8">
 				<Logo />
 				<InterrupteurTheme />
@@ -603,6 +624,14 @@ const panneauDock =
 // Pages réservées aux comptes connectés : sans session, retour à la connexion.
 export function EspaceConnecte() {
 	const session = authClient.useSession();
+	const { pathname } = useLocation();
+	useTitre(
+		pathname === "/candidatures/nouvelle"
+			? "Nouvelle candidature"
+			: groupes
+					.flatMap((g) => g.liens)
+					.find(([v]) => pathname.startsWith(v))?.[1],
+	);
 	const [menu, setMenu] = useState(false);
 	const [reduit, setReduit] = useState(() => {
 		try {
@@ -628,6 +657,7 @@ export function EspaceConnecte() {
 		<div
 			className={`lg:grid lg:min-h-dvh ${reduit ? "lg:grid-cols-[5.5rem_1fr]" : "lg:grid-cols-[17rem_1fr]"}`}
 		>
+			{pasIndexer}
 			<a
 				href="#contenu"
 				className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-black"

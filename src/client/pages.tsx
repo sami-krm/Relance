@@ -29,7 +29,7 @@ export function Connexion() {
 
 	if (etat === "envoye") {
 		return (
-			<Page>
+			<Page titre="Connexion">
 				<h1 className="text-2xl font-semibold tracking-tight">
 					Vérifiez vos e-mails
 				</h1>
@@ -42,7 +42,7 @@ export function Connexion() {
 	}
 
 	return (
-		<Page>
+		<Page titre="Connexion">
 			<h1 className="text-2xl font-semibold tracking-tight">Connexion</h1>
 			<p>
 				Saisissez votre adresse e-mail : vous recevrez un lien pour vous
@@ -85,7 +85,7 @@ export function LienConnexion() {
 
 	if (!token) {
 		return (
-			<Page>
+			<Page titre="Connexion">
 				<h1 className="text-2xl font-semibold tracking-tight">
 					Lien incomplet
 				</h1>
@@ -108,7 +108,7 @@ export function LienConnexion() {
 	}
 
 	return (
-		<Page>
+		<Page titre="Connexion">
 			<h1 className="text-2xl font-semibold tracking-tight">
 				Connexion à Relance
 			</h1>
@@ -122,7 +122,7 @@ export function LienConnexion() {
 
 export function PageIntrouvable() {
 	return (
-		<Page>
+		<Page titre="Page introuvable">
 			<h1 className="text-2xl font-semibold tracking-tight">
 				Page introuvable
 			</h1>

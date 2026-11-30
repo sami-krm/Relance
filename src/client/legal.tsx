@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { discret, Pied } from "./ui";
+import { discret, Pied, useTitre } from "./ui";
 
 function PageTexte({
 	titre,
@@ -9,6 +9,7 @@ function PageTexte({
 	titre: string;
 	children: ReactNode;
 }) {
+	useTitre(titre);
 	return (
 		<>
 			<main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8 [&_h2]:mt-4 [&_h2]:text-xl [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-6">
