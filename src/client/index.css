@@ -145,3 +145,57 @@ select {
 .dark select {
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d4d4d8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
 }
+
+/* Gros boutons d'appel à l'action, d'après le composant Framer « Rainbow Glowing Button » :
+   fond presque noir, liseré arc-en-ciel en bas et halo flou dessous, couleurs qui défilent.
+   Le fond de l'élément porte l'arc-en-ciel ; ::before le recouvre sauf 2 px en bas. */
+.bouton-arc-en-ciel {
+	--arc: linear-gradient(
+		90deg,
+		#fe0002,
+		#fe7902,
+		#fffe03,
+		#13dd17,
+		#0088ff,
+		#cf04f5,
+		#fe0002
+	);
+	position: relative;
+	isolation: isolate;
+	color: #fff;
+	background: var(--arc);
+	animation: arc-en-ciel 4s linear infinite;
+}
+.bouton-arc-en-ciel::before {
+	content: "";
+	position: absolute;
+	inset: 0 0 2px;
+	z-index: -1;
+	border-radius: inherit;
+	background: #101010;
+	transition: background-color 0.2s;
+}
+.bouton-arc-en-ciel:hover::before {
+	background: #1c1c1c;
+}
+.bouton-arc-en-ciel::after {
+	content: "";
+	position: absolute;
+	inset: auto 12% -6px;
+	height: 70%;
+	z-index: -2;
+	border-radius: 9999px;
+	background: var(--arc);
+	filter: blur(15px);
+	opacity: 0.6;
+	transition: opacity 0.2s;
+}
+.bouton-arc-en-ciel:hover::after {
+	opacity: 0.9;
+}
+/* Le blanc et le noir ne changent pas sous hue-rotate : seules les couleurs tournent. */
+@keyframes arc-en-ciel {
+	to {
+		filter: hue-rotate(360deg);
+	}
+}

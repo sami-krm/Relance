@@ -284,7 +284,10 @@ export function Accueil() {
 						vous rappelle quand relancer et vous aide à préparer chaque envoi.
 					</p>
 					<div className="flex flex-wrap justify-center gap-3">
-						<Link to="/connexion" className={`${bouton} px-6 py-2.5 text-base`}>
+						<Link
+							to="/connexion"
+							className={`${bouton} bouton-arc-en-ciel px-6 py-2.5 text-base`}
+						>
 							Commencer gratuitement
 						</Link>
 						<a
@@ -446,7 +449,7 @@ export function Accueil() {
 					</p>
 					<Link
 						to="/connexion"
-						className={`${bouton} relative self-center px-6 py-2.5 text-base`}
+						className={`${bouton} bouton-arc-en-ciel mx-auto px-6 py-2.5 text-base`}
 					>
 						Commencer gratuitement
 					</Link>
