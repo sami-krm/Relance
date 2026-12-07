@@ -46,6 +46,7 @@ import {
 	discret,
 	EnTete,
 	EtatVide,
+	IconeChamp,
 	lien,
 	pastilleStatut,
 } from "./ui";
@@ -642,7 +643,11 @@ function FormulaireCandidature({
 		aide?: React.ReactNode,
 	) => (
 		<div className="flex flex-col gap-1.5">
-			<label htmlFor={`${id}-${cle}`} className="text-sm font-medium">
+			<label
+				htmlFor={`${id}-${cle}`}
+				className="inline-flex items-center gap-1.5 text-sm font-medium"
+			>
+				<IconeChamp libelle={libelle} />
 				{libelle}
 			</label>
 			{controle}
@@ -1325,7 +1330,12 @@ export function PageCandidature() {
 								.filter(([, v]) => v)
 								.map(([k, v]) => (
 									<div key={k} className="contents">
-										<dt className={discret}>{k}</dt>
+										<dt
+											className={`inline-flex items-center gap-1.5 ${discret}`}
+										>
+											<IconeChamp libelle={k} />
+											{k}
+										</dt>
 										<dd className="min-w-0 break-words">{v}</dd>
 									</div>
 								))}

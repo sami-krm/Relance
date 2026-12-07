@@ -27,6 +27,7 @@ import {
 	champ,
 	discret,
 	EnTete,
+	IconeChamp,
 	lien,
 } from "./ui";
 
@@ -594,7 +595,11 @@ function AjoutParLien() {
 			</summary>
 			<form onSubmit={lire} className="mt-4 flex flex-wrap items-end gap-2">
 				<div className="flex grow flex-col gap-1">
-					<label htmlFor={`${id}-url`} className="font-medium">
+					<label
+						htmlFor={`${id}-url`}
+						className="inline-flex items-center gap-1.5 font-medium"
+					>
+						<IconeChamp libelle="Lien de l'offre" />
 						Lien de l'offre
 					</label>
 					<input
@@ -647,7 +652,11 @@ function AjoutParLien() {
 						};
 						return (
 							<div key={c.cle} className="flex flex-col gap-1">
-								<label htmlFor={commun.id} className="font-medium">
+								<label
+									htmlFor={commun.id}
+									className="inline-flex items-center gap-1.5 font-medium"
+								>
+									<IconeChamp libelle={c.libelle} />
 									{c.libelle}
 									{c.requis && " (obligatoire)"}
 								</label>

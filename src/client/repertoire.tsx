@@ -21,6 +21,7 @@ import {
 	discret,
 	EnTete,
 	EtatVide,
+	IconeChamp,
 } from "./ui";
 
 type Valeurs = Record<string, string>;
@@ -141,7 +142,11 @@ function Formulaire({
 				};
 				return (
 					<div key={c.cle} className="flex flex-col gap-1">
-						<label htmlFor={commun.id} className="font-medium">
+						<label
+							htmlFor={commun.id}
+							className="inline-flex items-center gap-1.5 font-medium"
+						>
+							<IconeChamp libelle={c.libelle} />
 							{c.libelle}
 							{c.requis && " (obligatoire)"}
 						</label>

@@ -497,7 +497,13 @@ const icones: Record<string, string> = {
 		"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4",
 };
 
-function IconeNav({ d }: { d: string }) {
+function IconeNav({
+	d,
+	taille = "size-[18px]",
+}: {
+	d: string;
+	taille?: string;
+}) {
 	return (
 		<svg
 			aria-hidden="true"
@@ -507,10 +513,85 @@ function IconeNav({ d }: { d: string }) {
 			strokeWidth="1.6"
 			strokeLinecap="round"
 			strokeLinejoin="round"
-			className="size-[18px] shrink-0"
+			className={`${taille} shrink-0`}
 		>
 			<path d={d} />
 		</svg>
+	);
+}
+
+/* Icônes des champs de formulaire et des fiches : même trait fin que le menu. */
+const tracesChamp = {
+	entreprise:
+		"M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M15 9h2a2 2 0 0 1 2 2v10M9 7h2M9 11h2M9 15h2",
+	poste:
+		"M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18",
+	lieu: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
+	document:
+		"M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6",
+	source: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z",
+	lien: "M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1",
+	date: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 10h16M8 2v4M16 2v4",
+	texte: "M4 6h16M4 10h16M4 14h10M4 18h7",
+	personne: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0",
+	email: "M3 6h18v12H3zM3 7l9 6 9-6",
+	telephone:
+		"M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
+	lettre: "M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z",
+	statut:
+		"M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+	offre: "M6 3h12v18l-6-4-6 4z",
+	secteur: "M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01",
+	role: "M4 5h16v14H4zM9 11a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 16a3 3 0 0 1 6 0M14 9h4M14 13h4",
+	reponse: "M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z",
+};
+const iconeParLibelle: Record<string, keyof typeof tracesChamp> = {
+	Entreprise: "entreprise",
+	"Intitulé du poste": "poste",
+	Poste: "poste",
+	Lieu: "lieu",
+	Ville: "lieu",
+	"Type de contrat": "document",
+	Type: "document",
+	CV: "document",
+	Source: "source",
+	"Lien de l'offre": "lien",
+	"Site web": "lien",
+	LinkedIn: "lien",
+	"Site destinataire": "lien",
+	"Date de publication": "date",
+	"Date limite de candidature": "date",
+	"Date d'envoi": "date",
+	Description: "texte",
+	Notes: "texte",
+	Nom: "personne",
+	Contact: "personne",
+	"Coordonnées partagées": "personne",
+	"E-mail": "email",
+	Canal: "email",
+	"Mode d'envoi": "email",
+	Destinataire: "email",
+	Téléphone: "telephone",
+	Lettre: "lettre",
+	"Lettre de motivation": "lettre",
+	"Partir d'un modèle de lettre": "lettre",
+	"Partir d'une lettre enregistrée": "lettre",
+	Statut: "statut",
+	Offre: "offre",
+	Secteur: "secteur",
+	Rôle: "role",
+	Réponses: "reponse",
+};
+
+// Petite icône devant un libellé connu ; rien pour un libellé inconnu.
+export function IconeChamp({ libelle }: { libelle: string }) {
+	const nom =
+		iconeParLibelle[libelle.replace(/ \((facultatif|obligatoire)\)$/, "")];
+	if (!nom) return null;
+	return (
+		<span className="text-zinc-400 dark:text-white/40">
+			<IconeNav d={tracesChamp[nom]} taille="size-4" />
+		</span>
 	);
 }
 

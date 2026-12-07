@@ -8,7 +8,14 @@ import {
 	modesEnvoi,
 } from "../shared/schemas";
 import { api, json } from "./api";
-import { alerte, bouton, boutonSecondaire, champ, discret } from "./ui";
+import {
+	alerte,
+	bouton,
+	boutonSecondaire,
+	champ,
+	discret,
+	IconeChamp,
+} from "./ui";
 
 const dateFr = (iso: string) =>
 	iso ? new Date(`${iso}T00:00`).toLocaleDateString("fr-FR") : "";
@@ -83,7 +90,10 @@ function Detail({ e }: { e: Envoi }) {
 		<dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
 			{lignes.map(([k, v]) => (
 				<div key={k} className="contents">
-					<dt className={`${discret} sm:pt-0 pt-2`}>{k}</dt>
+					<dt className={`flex items-center gap-1.5 ${discret} sm:pt-0 pt-2`}>
+						<IconeChamp libelle={k} />
+						{k}
+					</dt>
 					<dd>{v || "—"}</dd>
 				</div>
 			))}
