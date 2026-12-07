@@ -16,7 +16,7 @@ import { InviteInstallation } from "./installation";
  * sombre (préfixe dark:). Pilules pour les actions, surfaces douces.
  * ------------------------------------------------------------------ */
 export const bouton =
-	"inline-flex items-center justify-center gap-2 self-start rounded-full bg-zinc-950 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-black dark:hover:bg-white/85";
+	"inline-flex items-center justify-center gap-2 self-start rounded-full bg-accent-400 px-5 py-2 text-sm font-medium text-black transition-colors hover:bg-accent-300 disabled:cursor-not-allowed disabled:opacity-40";
 export const boutonSecondaire =
 	"inline-flex items-center justify-center gap-2 rounded-full border border-zinc-950/10 bg-white px-4 py-1.5 text-sm font-medium text-zinc-900 shadow-xs transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/12 dark:bg-white/[0.04] dark:text-white dark:shadow-none dark:hover:bg-white/10";
 export const champ =
@@ -25,7 +25,7 @@ export const discret = "text-zinc-600 dark:text-white/55";
 export const alerte =
 	"rounded-xl border border-[#FBD9E3] bg-[#FDF1F4] px-3 py-2 text-sm text-[#A61E4D] dark:border-[#56202E] dark:bg-[#321019] dark:text-[#FB91B5]";
 export const succes =
-	"rounded-xl border border-[#D1F4DF] bg-[#EAFBF0] px-3 py-2 text-sm text-[#15803D] dark:border-[#1C4A30] dark:bg-[#0F2A1C] dark:text-[#6EE7B7]";
+	"rounded-xl border border-accent-200 bg-accent-50 px-3 py-2 text-sm text-accent-800 dark:border-accent-800 dark:bg-accent-950 dark:text-accent-200";
 export const carte =
 	"flex flex-col gap-2 rounded-2xl border border-zinc-950/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-white/10 dark:bg-transparent dark:bg-[radial-gradient(80%_100%_at_0%_0%,rgba(255,255,255,0.06),rgba(255,255,255,0.015))] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]";
 export const lien =
@@ -50,19 +50,18 @@ export type Ton =
 const tons: Record<Ton, string> = {
 	neutre:
 		"bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7] dark:bg-[#27272A] dark:text-[#D4D4D8] dark:border-[#3F3F46]",
-	succes:
-		"bg-[#EAFBF0] text-[#15803D] border-[#D1F4DF] dark:bg-[#0F2A1C] dark:text-[#6EE7B7] dark:border-[#1C4A30]",
+	succes: "bg-accent-400 text-black border-accent-500 dark:border-accent-300",
 	erreur:
 		"bg-[#FDF1F4] text-[#BE185D] border-[#FBD9E3] dark:bg-[#321019] dark:text-[#FB91B5] dark:border-[#56202E]",
 	attention:
 		"bg-[#FFF9E6] text-[#92400E] border-[#FCEFC7] dark:bg-[#2E2410] dark:text-[#FCD34D] dark:border-[#4D3D14]",
-	info: "bg-[#EFF6FF] text-[#1D4ED8] border-[#DBEAFE] dark:bg-[#0E1F36] dark:text-[#93C5FD] dark:border-[#1E3A5F]",
+	info: "bg-white text-zinc-950 border-zinc-950/25 dark:bg-zinc-900 dark:text-white dark:border-white/30",
 	violet:
-		"bg-[#FAF5FF] text-[#7E22CE] border-[#F3E8FF] dark:bg-[#271A38] dark:text-[#D8B4FE] dark:border-[#3E2A57]",
+		"bg-white text-accent-800 border-accent-600/50 dark:bg-transparent dark:text-accent-300 dark:border-accent-400/50",
 	orange:
 		"bg-[#FFF4ED] text-[#C2410C] border-[#FFE4D5] dark:bg-[#2E1A0E] dark:text-[#FDBA86] dark:border-[#4A2A15]",
 	indigo:
-		"bg-[#EEF1FF] text-[#4338CA] border-[#E0E4FF] dark:bg-[#1A1F3A] dark:text-[#A5B4FC] dark:border-[#2E335C]",
+		"bg-accent-100 text-accent-900 border-accent-300 dark:bg-accent-950 dark:text-accent-200 dark:border-accent-800",
 };
 type IconeBadge = "point" | "coche" | "croix" | "moins" | "aucune";
 const tracesBadge: Partial<Record<IconeBadge, string>> = {
@@ -122,17 +121,17 @@ export const tonStatut: Record<Statut, [Ton, IconeBadge]> = {
 	brouillon: ["neutre", "point"],
 	envoyee: ["info", "point"],
 	reponse: ["violet", "point"],
-	entretien: ["attention", "point"],
+	entretien: ["indigo", "point"],
 	offre: ["succes", "coche"],
 	refusee: ["erreur", "croix"],
 	abandonnee: ["neutre", "moins"],
 };
 export const pastilleStatut: Record<Statut, string> = {
 	brouillon: "bg-zinc-400 dark:bg-zinc-500",
-	envoyee: "bg-[#2563EB] dark:bg-[#93C5FD]",
-	reponse: "bg-[#9333EA] dark:bg-[#D8B4FE]",
-	entretien: "bg-[#D97706] dark:bg-[#FCD34D]",
-	offre: "bg-[#16A34A] dark:bg-[#6EE7B7]",
+	envoyee: "bg-zinc-950 dark:bg-white",
+	reponse: "bg-accent-300 dark:bg-accent-800",
+	entretien: "bg-accent-500 dark:bg-accent-600",
+	offre: "bg-accent-700 dark:bg-accent-300",
 	refusee: "bg-[#D6336C] dark:bg-[#FB91B5]",
 	abandonnee: "bg-zinc-300 dark:bg-zinc-600",
 };
@@ -410,7 +409,7 @@ export function InterrupteurTheme() {
 			aria-checked={sombre}
 			aria-label="Thème sombre"
 			onClick={basculer}
-			className="relative inline-flex h-8 w-[3.75rem] shrink-0 items-center rounded-full border border-[rgba(40,189,122,0.35)] bg-[rgba(40,189,122,0.18)] transition-colors duration-500 dark:border-white/10 dark:bg-[#1a1919]"
+			className="relative inline-flex h-8 w-[3.75rem] shrink-0 items-center rounded-full border border-accent-600/40 bg-accent-400/30 transition-colors duration-500 dark:border-white/10 dark:bg-[#1a1919]"
 		>
 			<span
 				aria-hidden="true"
@@ -429,12 +428,12 @@ export function InterrupteurTheme() {
 						aria-hidden="true"
 						viewBox="0 0 24 24"
 						fill="none"
-						stroke="rgb(40,189,122)"
+						stroke="#5a7606"
 						strokeWidth="2"
 						strokeLinecap="round"
 						className="size-3.5"
 					>
-						<circle cx="12" cy="12" r="4" fill="rgb(40,189,122)" />
+						<circle cx="12" cy="12" r="4" fill="#5a7606" />
 						<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
 					</svg>
 				)}

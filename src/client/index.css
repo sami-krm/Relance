@@ -22,8 +22,12 @@
 		background-color: #000;
 		color: var(--color-zinc-100);
 	}
+	.dark :focus-visible {
+		outline-color: var(--color-accent-400);
+	}
+	/* Le citron clair se voit mal sur fond blanc : contour plus foncé en mode clair. */
 	:focus-visible {
-		outline: 2px solid var(--color-accent-400);
+		outline: 2px solid var(--color-accent-700);
 		outline-offset: 2px;
 	}
 	a {
