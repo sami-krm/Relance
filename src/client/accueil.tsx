@@ -127,23 +127,15 @@ const questions: [string, string][] = [
 function Illustration() {
 	const colonnes: [string, string, string[]][] = [
 		["Brouillon", "bg-zinc-400", ["Chargé·e de communication"]],
-		[
-			"Envoyée",
-			"bg-zinc-950 dark:bg-white",
-			["Développeur·se web", "Assistant·e RH"],
-		],
-		[
-			"Entretien",
-			"bg-accent-500 dark:bg-accent-600",
-			["Chef·fe de projet digital"],
-		],
-		["Offre reçue", "bg-accent-700 dark:bg-accent-300", ["UX designer"]],
+		["Envoyée", "bg-sky-400", ["Développeur·se web", "Assistant·e RH"]],
+		["Entretien", "bg-amber-400", ["Chef·fe de projet digital"]],
+		["Offre reçue", "bg-accent-400", ["UX designer"]],
 	];
 	return (
 		<figure className="flex flex-col gap-3">
 			<div
 				aria-hidden="true"
-				className="overflow-hidden rounded-2xl border border-zinc-950/10 dark:border-white/10 bg-white dark:bg-transparent dark:bg-[radial-gradient(80%_100%_at_2.5%_0%,#1a1919,#050505)] shadow-[0_30px_80px_-20px_rgba(200,245,31,0.16)]"
+				className="overflow-hidden rounded-2xl border border-zinc-950/10 dark:border-white/10 bg-white dark:bg-transparent dark:bg-[radial-gradient(80%_100%_at_2.5%_0%,#1a1919,#050505)] shadow-[0_30px_80px_-20px_rgba(148,157,255,0.25)]"
 			>
 				<div className="flex items-center gap-1.5 border-b border-zinc-950/10 dark:border-white/10 px-4 py-3">
 					<span className="size-2.5 rounded-full bg-zinc-950/15 dark:bg-white/15" />
@@ -232,7 +224,7 @@ export function Accueil() {
 			{/* Faisceau de lumière du template, purement décoratif. */}
 			<div
 				aria-hidden="true"
-				className="pointer-events-none absolute -top-40 left-1/2 h-[42rem] w-[60rem] -translate-x-1/2 rotate-[-12deg] bg-[radial-gradient(closest-side,rgba(200,245,31,0.14),transparent)] dark:bg-transparent dark:bg-[radial-gradient(closest-side,rgba(255,255,255,0.16),transparent)] blur-2xl"
+				className="pointer-events-none absolute -top-40 left-1/2 h-[42rem] w-[60rem] -translate-x-1/2 rotate-[-12deg] bg-[radial-gradient(closest-side,rgba(148,157,255,0.22),transparent)] dark:bg-transparent dark:bg-[radial-gradient(closest-side,rgba(255,255,255,0.16),transparent)] blur-2xl"
 			/>
 			<header className="sticky top-0 z-30 border-b border-zinc-950/5 dark:border-white/5 bg-white/80 dark:bg-black/60 backdrop-blur-md">
 				<nav
@@ -376,7 +368,7 @@ export function Accueil() {
 				<section
 					id="engagements"
 					aria-labelledby="titre-engagements"
-					className="grid scroll-mt-24 items-center gap-10 rounded-3xl border border-zinc-950/10 dark:border-white/10 bg-[radial-gradient(60%_80%_at_100%_0%,rgba(200,245,31,0.09),transparent)] p-8 md:grid-cols-2 md:p-12"
+					className="grid scroll-mt-24 items-center gap-10 rounded-3xl border border-zinc-950/10 dark:border-white/10 bg-[radial-gradient(60%_80%_at_100%_0%,rgba(148,157,255,0.14),transparent)] p-8 md:grid-cols-2 md:p-12"
 				>
 					<div className="flex flex-col items-start gap-4">
 						<span className={pastille}>Confidentialité</span>
@@ -444,7 +436,7 @@ export function Accueil() {
 				<section className="relative flex flex-col items-center gap-6 overflow-hidden rounded-3xl border border-zinc-950/10 dark:border-white/10 px-6 py-16 text-center">
 					<div
 						aria-hidden="true"
-						className="pointer-events-none absolute inset-x-0 -top-32 mx-auto h-64 w-[40rem] max-w-full bg-[radial-gradient(closest-side,rgba(200,245,31,0.2),transparent)] blur-2xl"
+						className="pointer-events-none absolute inset-x-0 -top-32 mx-auto h-64 w-[40rem] max-w-full bg-[radial-gradient(closest-side,rgba(148,157,255,0.3),transparent)] blur-2xl"
 					/>
 					<h2 className={`relative ${titreSection}`}>
 						Votre prochaine relance commence ici.
