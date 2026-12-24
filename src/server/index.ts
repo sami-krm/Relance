@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
+import { CRON_ALERTES, verifierAlerte } from "./alertes";
 import { auth } from "./auth";
 import { routesCandidatures } from "./candidatures";
 import { routesCompte } from "./compte";
@@ -13,6 +14,7 @@ import {
 	aujourdhuiParis,
 	doitEnvoyer,
 	envoyerRappels,
+	routesAgenda,
 	routesRappels,
 	routesReglages,
 } from "./rappels";
@@ -65,6 +67,7 @@ app.route("/recherche", routesRecherche);
 app.route("/recherches", routesRecherchesEnregistrees);
 app.route("/candidatures", routesCandidatures);
 app.route("/rappels", routesRappels);
+app.route("/agenda", routesAgenda);
 app.route("/reglages", routesReglages);
 app.route("/compte", routesCompte);
 app.route("/ia", routesIa);
@@ -73,13 +76,21 @@ export default {
 	fetch: app.fetch,
 	// Deux déclenchements par jour (5 h et 6 h UTC) : celui de 7 h heure de Paris envoie les rappels,
 	// l'autre vérifie l'expiration des offres. Chacun garde ainsi toute la limite d'appels sortants.
+	// Le troisième vérifie une alerte de recherche toutes les dix minutes en journée.
 	async scheduled(controleur, env, ctx) {
 		const moment = new Date(controleur.scheduledTime);
 		const jour = aujourdhuiParis(moment);
+		const tache =
+			controleur.cron === CRON_ALERTES
+				? verifierAlerte(env, jour)
+				: doitEnvoyer(moment)
+					? envoyerRappels(env, jour)
+					: verifierExpirations(env, jour);
 		ctx.waitUntil(
-			doitEnvoyer(moment)
-				? envoyerRappels(env, jour)
-				: verifierExpirations(env, jour),
+			tache.catch((e) => {
+				console.error("Tâche planifiée en échec", controleur.cron, e);
+				throw e;
+			}),
 		);
 	},
 } satisfies ExportedHandler<Env>;

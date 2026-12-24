@@ -1,8 +1,16 @@
-import { eq } from "drizzle-orm";
+import { and, count, eq } from "drizzle-orm";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
-import { entreprise, offre } from "../db/schema";
+import type { z } from "zod";
 import {
+	alerteRecherche,
+	entreprise,
+	offre,
+	rechercheEnregistree,
+} from "../db/schema";
+import {
+	ALERTES_MAX,
+	cleOffre,
 	type EntrepriseTrouvee,
 	lienSchema,
 	memeOffre,
@@ -241,6 +249,90 @@ const motsDe = (s: string) =>
 		.split(/[^a-z0-9]+/)
 		.filter(Boolean);
 
+// Partagé entre la page de recherche et les alertes. « panne » : un service n'a pas répondu, le résultat est incomplet.
+export async function chercherOffres(
+	env: Env,
+	{ motsCles, ville, distance }: z.infer<typeof rechercheSchema>,
+): Promise<ResultatRecherche & { panne: boolean }> {
+	let panne = false;
+	const avertissements: string[] = [];
+	let commune: Commune | undefined;
+	// Le lieu vient souvent du profil, en texte libre (« Peu importe la ville ») : on cherche alors partout.
+	if (ville) {
+		commune = await trouverCommune(ville).catch(() => {
+			panne = true;
+			return undefined;
+		});
+		if (!commune)
+			avertissements.push(
+				`Ville « ${ville} » non reconnue : la recherche porte sur toute la France.`,
+			);
+	}
+
+	let metiers: [string, string][] = [];
+	if (motsCles)
+		try {
+			metiers = await metiersRome(env, motsCles);
+		} catch (e) {
+			console.error("recherche ROMEO", e);
+			panne = true;
+			avertissements.push(
+				"Les métiers n'ont pas pu être reconnus : seuls les intitulés contenant vos mots-clés sont affichés.",
+			);
+		}
+	const avertissement = avertissements.join(" ") || undefined;
+	const sources: ResultatRecherche["sources"] = [];
+	let offres: OffreTrouvee[] = [];
+	// Sans métier ni lieu, La bonne alternance renverrait toute la France sans rapport avec la recherche.
+	if (!metiers.length && !commune)
+		sources.push({
+			nom: "La bonne alternance",
+			ok: false,
+			message:
+				"Aucun métier reconnu : précisez les mots-clés ou indiquez une ville.",
+		});
+	else
+		try {
+			const trouvees = (
+				await bonneAlternance(
+					env,
+					metiers.map(([code]) => code),
+					commune,
+					distance,
+				)
+			).map(depuisLBA);
+			const mots = motsDe(motsCles);
+			offres =
+				metiers.length || !mots.length
+					? trouvees
+					: trouvees.filter((o) =>
+							motsDe(o.intitule).some((m) => mots.includes(m)),
+						);
+			sources.push({ nom: "La bonne alternance", ok: true });
+		} catch (e) {
+			console.error("recherche La bonne alternance", e);
+			panne = true;
+			sources.push({
+				nom: "La bonne alternance",
+				ok: false,
+				message: "Source indisponible pour le moment.",
+			});
+		}
+	// Une même annonce peut être republiée : on n'en garde qu'une.
+	const vues = new Set<string>();
+	offres = offres.filter((o) => {
+		const cle = cleOffre(o);
+		return !vues.has(cle) && vues.add(cle);
+	});
+	return {
+		offres,
+		metiers: metiers.map(([, libelle]) => libelle),
+		sources,
+		avertissement,
+		panne,
+	};
+}
+
 // Un compte ne peut pas épuiser seul la clé La bonne alternance, partagée par tous, ni faire lire des pages en boucle.
 const limiter = createMiddleware<Contexte>(async (c, next) => {
 	const { success } = await c.env.LIMITE_RECHERCHE.limit({
@@ -259,80 +351,11 @@ export const routesRecherche = new Hono<Contexte>()
 	.get("/", limiter, async (c) => {
 		const r = rechercheSchema.safeParse(c.req.query());
 		if (!r.success) return c.json({ message: "Recherche invalide." }, 400);
-		const { motsCles, ville, distance } = r.data;
-		if (!motsCles && !ville)
+		if (!r.data.motsCles && !r.data.ville)
 			return c.json({ message: "Indiquez des mots-clés ou une ville." }, 400);
 
-		const avertissements: string[] = [];
-		let commune: Commune | undefined;
-		// Le lieu vient souvent du profil, en texte libre (« Peu importe la ville ») : on cherche alors partout.
-		if (ville) {
-			commune = await trouverCommune(ville).catch(() => undefined);
-			if (!commune)
-				avertissements.push(
-					`Ville « ${ville} » non reconnue : la recherche porte sur toute la France.`,
-				);
-		}
-
-		let metiers: [string, string][] = [];
-		if (motsCles)
-			try {
-				metiers = await metiersRome(c.env, motsCles);
-			} catch (e) {
-				console.error("recherche ROMEO", e);
-				avertissements.push(
-					"Les métiers n'ont pas pu être reconnus : seuls les intitulés contenant vos mots-clés sont affichés.",
-				);
-			}
-		const avertissement = avertissements.join(" ") || undefined;
-		const sources: ResultatRecherche["sources"] = [];
-		let offres: OffreTrouvee[] = [];
-		// Sans métier ni lieu, La bonne alternance renverrait toute la France sans rapport avec la recherche.
-		if (!metiers.length && !commune)
-			sources.push({
-				nom: "La bonne alternance",
-				ok: false,
-				message:
-					"Aucun métier reconnu : précisez les mots-clés ou indiquez une ville.",
-			});
-		else
-			try {
-				const trouvees = (
-					await bonneAlternance(
-						c.env,
-						metiers.map(([code]) => code),
-						commune,
-						distance,
-					)
-				).map(depuisLBA);
-				const mots = motsDe(motsCles);
-				offres =
-					metiers.length || !mots.length
-						? trouvees
-						: trouvees.filter((o) =>
-								motsDe(o.intitule).some((m) => mots.includes(m)),
-							);
-				sources.push({ nom: "La bonne alternance", ok: true });
-			} catch (e) {
-				console.error("recherche La bonne alternance", e);
-				sources.push({
-					nom: "La bonne alternance",
-					ok: false,
-					message: "Source indisponible pour le moment.",
-				});
-			}
-		// Une même annonce peut être republiée : on n'en garde qu'une.
-		const vues = new Set<string>();
-		offres = offres.filter((o) => {
-			const cle = [o.entreprise, o.intitule, o.lieu].map(normaliser).join("|");
-			return !vues.has(cle) && vues.add(cle);
-		});
-		return c.json<ResultatRecherche>({
-			offres,
-			metiers: metiers.map(([, libelle]) => libelle),
-			sources,
-			avertissement,
-		});
+		const { panne: _panne, ...resultat } = await chercherOffres(c.env, r.data);
+		return c.json<ResultatRecherche>(resultat);
 	})
 	// Entreprises qui recrutent (La Bonne Boîte), pour les candidatures spontanées.
 	.get("/entreprises", limiter, async (c) => {
@@ -456,6 +479,59 @@ export const routesRecherche = new Hono<Contexte>()
 			throw e;
 		}
 		return c.json({ id }, 201);
+	})
+	// Alertes par e-mail : les identifiants des recherches enregistrées surveillées.
+	.get("/alertes", async (c) =>
+		c.json(
+			(
+				await bd(c.env)
+					.select({ id: alerteRecherche.rechercheId })
+					.from(alerteRecherche)
+					.where(eq(alerteRecherche.userId, c.var.userId))
+			).map((a) => a.id),
+		),
+	)
+	.put("/alertes/:id", async (c) => {
+		const db = bd(c.env);
+		const id = c.req.param("id");
+		const userId = c.var.userId;
+		const recherche = await db
+			.select({ id: rechercheEnregistree.id })
+			.from(rechercheEnregistree)
+			.where(
+				and(
+					eq(rechercheEnregistree.id, id),
+					eq(rechercheEnregistree.userId, userId),
+				),
+			)
+			.get();
+		if (!recherche) return c.json({ message: "Recherche introuvable." }, 404);
+		const actives = await db
+			.select({ n: count() })
+			.from(alerteRecherche)
+			.where(eq(alerteRecherche.userId, userId))
+			.get();
+		if ((actives?.n ?? 0) >= ALERTES_MAX)
+			return c.json(
+				{ message: `${ALERTES_MAX} alertes au plus : arrêtez-en une d'abord.` },
+				409,
+			);
+		await db
+			.insert(alerteRecherche)
+			.values({ rechercheId: id, userId })
+			.onConflictDoNothing();
+		return c.body(null, 204);
+	})
+	.delete("/alertes/:id", async (c) => {
+		await bd(c.env)
+			.delete(alerteRecherche)
+			.where(
+				and(
+					eq(alerteRecherche.rechercheId, c.req.param("id")),
+					eq(alerteRecherche.userId, c.var.userId),
+				),
+			);
+		return c.body(null, 204);
 	})
 	// Lit une page d'offre pour préremplir le formulaire ; rien n'est enregistré ici.
 	.post("/lien", limiter, async (c) => {

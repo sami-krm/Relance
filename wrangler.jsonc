@@ -55,5 +55,12 @@
 		}
 	],
 	// Rappels du matin. Les crons sont en UTC : 5 h et 6 h, le Worker n'envoie qu'à 7 h heure de Paris (été comme hiver).
-	"triggers": { "crons": ["0 5 * * *", "0 6 * * *"] }
+	// Alertes des recherches : une seule par passage, pour tenir dans les 10 ms de calcul de l'offre gratuite.
+	"triggers": { "crons": ["0 5 * * *", "0 6 * * *", "5/10 6-18 * * *"] },
+	// Garde les erreurs. Pas de journal par requête : les adresses contiennent des jetons (connexion, agenda).
+	"observability": {
+		"enabled": true,
+		"redact_query_string": true,
+		"logs": { "invocation_logs": false }
+	}
 }

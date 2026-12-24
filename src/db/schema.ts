@@ -264,6 +264,9 @@ export const rappel = sqliteTable(
 		type: text("type").notNull(),
 		titre: text("titre").notNull(),
 		date: text("date").notNull(),
+		// Pour un entretien : heure de Paris (HH:MM) et adresse ou lien visio, vides si inconnus.
+		heure: texte("heure"),
+		lieu: texte("lieu"),
 		statut: text("statut").notNull().default("a_faire"),
 		emailEnvoye: integer("email_envoye", { mode: "boolean" })
 			.notNull()
@@ -290,6 +293,8 @@ export const preference = sqliteTable("preference", {
 	// Générations du jour, pour la limite par compte.
 	iaJour: texte("ia_jour"),
 	iaNombre: integer("ia_nombre").notNull().default(0),
+	// Secret de l'adresse d'abonnement à l'agenda, null tant qu'elle n'est pas activée.
+	agendaJeton: text("agenda_jeton").unique(),
 	...horodatage(),
 });
 
@@ -307,4 +312,22 @@ export const rechercheEnregistree = sqliteTable(
 		...horodatage(),
 	},
 	(t) => [index("saved_search_user_id_idx").on(t.userId)],
+);
+
+// Alerte par e-mail sur une recherche enregistrée : la ligne existe tant que l'alerte est active.
+export const alerteRecherche = sqliteTable(
+	"saved_search_alert",
+	{
+		rechercheId: text("saved_search_id")
+			.primaryKey()
+			.references(() => rechercheEnregistree.id, { onDelete: "cascade" }),
+		userId: proprietaire(),
+		verifieeLe: texte("verifiee_le"),
+		// Offres déjà vues ; null avant le premier passage, qui sert de point de départ sans e-mail.
+		vues: text("vues", { mode: "json" }).$type<string[]>(),
+	},
+	(t) => [
+		index("saved_search_alert_user_id_idx").on(t.userId),
+		index("saved_search_alert_verifiee_le_idx").on(t.verifieeLe),
+	],
 );

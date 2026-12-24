@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { statistiques } from "../src/shared/statistiques";
+import type { Statut } from "../src/shared/schemas";
+import { parOrigine, statistiques } from "../src/shared/statistiques";
 
 // Jeudi 26 novembre 2026 : la semaine commence le lundi 23.
 const aujourdhui = "2026-11-26";
@@ -49,4 +50,32 @@ it("commence la semaine le lundi, même un dimanche", () => {
 		"2026-11-29",
 	);
 	expect(s.envoyeesSemaine).toBe(1);
+});
+
+it("compte réponses et entretiens par source, même quand le statut actuel les cache", () => {
+	const c = (id: string, statut: Statut, source: string) => ({
+		id,
+		statut,
+		source,
+		canal: "",
+	});
+	expect(
+		parOrigine(
+			[
+				c("a", "refusee", "Hellowork"),
+				c("b", "envoyee", "Hellowork"),
+				c("d", "abandonnee", "Hellowork"),
+				c("e", "entretien", ""),
+				c("f", "brouillon", "Hellowork"),
+			],
+			[
+				{ id: "a", reponse: true, entretien: true },
+				{ id: "d", reponse: true, entretien: false },
+			],
+			"source",
+		),
+	).toEqual([
+		{ nom: "Hellowork", envoyees: 3, reponses: 2, entretiens: 1 },
+		{ nom: "Non précisé", envoyees: 1, reponses: 1, entretiens: 1 },
+	]);
 });

@@ -280,7 +280,16 @@ it("exporte les rappels à faire au format iCalendar", async () => {
 
 it("replie les lignes iCalendar trop longues sans couper un caractère", () => {
 	const ics = calendrierIcs(
-		[{ id: "x", type: "tache", titre: "é".repeat(80), date: "2027-01-01" }],
+		[
+			{
+				id: "x",
+				type: "tache",
+				titre: "é".repeat(80),
+				date: "2027-01-01",
+				heure: "",
+				lieu: "",
+			},
+		],
 		new Date("2026-11-27T10:00:00Z"),
 	);
 	for (const ligne of ics.split("\r\n"))
@@ -289,4 +298,98 @@ it("replie les lignes iCalendar trop longues sans couper un caractère", () => {
 		`SUMMARY:Tâche : ${"é".repeat(80)}`,
 	);
 	expect(ics).toContain("DTSTAMP:20261127T100000Z");
+});
+
+it("annonce un entretien la veille avec l'heure et le lieu, puis le rappelle le matin même", async () => {
+	const email = "veille@exemple.test";
+	const cookie = await connecter(email);
+	const lieu = "https://visio.exemple.test/salle";
+	const entretien = {
+		type: "entretien",
+		titre: "Atelier",
+		date: "2027-05-11",
+		heure: "14:30",
+		lieu,
+	};
+	await creer(cookie, "/rappels", entretien);
+	await creer(cookie, "/rappels", {
+		type: "tache",
+		titre: "Pas la veille",
+		date: "2027-05-11",
+	});
+	expect(
+		(
+			await api(cookie, "/rappels", {
+				method: "POST",
+				...json({ ...entretien, heure: "25:00" }),
+			})
+		).status,
+	).toBe(400);
+
+	const envois: { a: string; sujet: string; texte: string }[] = [];
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+		const corps = JSON.parse(String(init?.body));
+		envois.push({
+			a: corps.to[0].email,
+			sujet: corps.subject,
+			texte: corps.textContent,
+		});
+		return Response.json({}, { status: 201 });
+	});
+	const siens = () => envois.filter((e) => e.a === email);
+	await envoyerRappels(env, "2027-05-09");
+	expect(siens()).toHaveLength(0);
+	await envoyerRappels(env, "2027-05-10");
+	expect(siens()).toHaveLength(1);
+	expect(siens()[0].sujet).toBe("Relance : entretien demain");
+	expect(siens()[0].texte).toContain(`Atelier, demain à 14:30, ${lieu}`);
+	expect(siens()[0].texte).not.toContain("Pas la veille");
+	await envoyerRappels(env, "2027-05-11");
+	await envoyerRappels(env, "2027-05-11");
+	expect(siens()).toHaveLength(2);
+});
+
+it("abonne un agenda par une adresse secrète, remplaçable et désactivable", async () => {
+	const cookie = await connecter("abonnement@exemple.test");
+	const lire = async () =>
+		(
+			await (
+				await api(cookie, "/rappels/abonnement")
+			).json<{
+				adresse: string | null;
+			}>()
+		).adresse;
+	expect(await lire()).toBeNull();
+	// Heure d'été puis d'hiver : 14 h 30 à Paris vaut 12 h 30 ou 13 h 30 UTC.
+	for (const [date, titre] of [
+		["2027-07-01", "Été"],
+		["2027-12-01", "Hiver"],
+	])
+		await creer(cookie, "/rappels", {
+			type: "entretien",
+			titre,
+			date,
+			heure: "14:30",
+			lieu: "12 rue Inventée, Lyon",
+		});
+	await api(cookie, "/rappels/abonnement", { method: "POST" });
+	const premiere = (await lire()) as string;
+	expect(premiere).toMatch(/\/api\/agenda\/[0-9a-f]{64}$/);
+	// Sans cookie, comme une application d'agenda.
+	const res = await exports.default.fetch(premiere);
+	expect(res.headers.get("content-type")).toContain("text/calendar");
+	const ics = await res.text();
+	expect(ics).toContain("DTSTART:20270701T123000Z\r\nDTEND:20270701T133000Z");
+	expect(ics).toContain("DTSTART:20271201T133000Z");
+	expect(ics).toContain("LOCATION:12 rue Inventée\\, Lyon");
+
+	await api(cookie, "/rappels/abonnement", { method: "POST" });
+	const seconde = (await lire()) as string;
+	expect((await exports.default.fetch(premiere)).status).toBe(404);
+	expect((await exports.default.fetch(seconde)).status).toBe(200);
+	await api(cookie, "/rappels/abonnement", { method: "DELETE" });
+	expect((await exports.default.fetch(seconde)).status).toBe(404);
+	expect((await exports.default.fetch(`${site}/api/agenda/null`)).status).toBe(
+		404,
+	);
 });

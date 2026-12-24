@@ -106,6 +106,7 @@ export function Calendrier({
 														<span className="sr-only">
 															{typesRappel[r.type]} :{" "}
 														</span>
+														{r.heure && `${r.heure} `}
 														{r.titre}
 													</li>
 												))}

@@ -5,7 +5,7 @@ import {
 	type Rappel,
 	typesRappel,
 } from "../shared/schemas";
-import { statistiques } from "../shared/statistiques";
+import { type Etapes, parOrigine, statistiques } from "../shared/statistiques";
 import { useRessource } from "./api";
 import {
 	alerte,
@@ -92,7 +92,9 @@ function LigneRappel({ r, auj }: { r: Rappel; auj: string }) {
 				ton={enRetard ? "erreur" : "neutre"}
 				icone={enRetard ? "point" : "aucune"}
 			>
-				{enRetard ? `En retard · ${dateCourte(r.date)}` : dateCourte(r.date)}
+				{enRetard ? "En retard · " : ""}
+				{dateCourte(r.date)}
+				{r.heure && ` · ${r.heure}`}
 			</Badge>
 			<span className="min-w-0 grow">
 				{r.candidatureId ? (
@@ -105,6 +107,69 @@ function LigneRappel({ r, auj }: { r: Rappel; auj: string }) {
 			</span>
 			<span className={`text-sm ${discret}`}>{typesRappel[r.type]}</span>
 		</li>
+	);
+}
+
+// En dessous de 5 envois, un pourcentage ne veut rien dire : on montre seulement les nombres.
+const part = (n: number, total: number) =>
+	total >= 5 ? `${n} (${Math.round((100 * n) / total)} %)` : String(n);
+
+function Analyse({ candidatures }: { candidatures: Candidature[] }) {
+	const etapes = useRessource<Etapes>("/candidatures/etapes").liste;
+	if (!etapes.data || candidatures.every((c) => c.statut === "brouillon"))
+		return null;
+	return (
+		<section aria-labelledby="titre-analyse" className={carte}>
+			<h2 id="titre-analyse">Ce qui obtient des réponses</h2>
+			<p className={`text-sm ${discret}`}>
+				Un refus compte comme une réponse. Les pourcentages apparaissent à
+				partir de 5 envois ; avec peu de candidatures, ils restent fragiles.
+			</p>
+			<div className="grid gap-6 lg:grid-cols-2">
+				{(["source", "canal"] as const).map((cle) => (
+					<table key={cle} className="w-full self-start text-sm">
+						<caption className="pb-1 text-left font-medium">
+							{cle === "source" ? "Par source" : "Par canal"}
+						</caption>
+						<thead>
+							<tr className={discret}>
+								<th scope="col" className="py-1 text-left font-medium">
+									{cle === "source" ? "Source" : "Canal"}
+								</th>
+								<th scope="col" className="py-1 pl-3 text-right font-medium">
+									Envois
+								</th>
+								<th scope="col" className="py-1 pl-3 text-right font-medium">
+									Réponses
+								</th>
+								<th scope="col" className="py-1 pl-3 text-right font-medium">
+									Entretiens
+								</th>
+							</tr>
+						</thead>
+						<tbody className="divide-y divide-zinc-100 dark:divide-zinc-800">
+							{parOrigine(candidatures, etapes.data, cle).map((g) => (
+								<tr key={g.nom} className="tabular-nums">
+									<th
+										scope="row"
+										className="py-1.5 text-left font-normal break-words"
+									>
+										{g.nom}
+									</th>
+									<td className="py-1.5 pl-3 text-right">{g.envoyees}</td>
+									<td className="py-1.5 pl-3 text-right">
+										{part(g.reponses, g.envoyees)}
+									</td>
+									<td className="py-1.5 pl-3 text-right">
+										{part(g.entretiens, g.envoyees)}
+									</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				))}
+			</div>
+		</section>
 	);
 }
 
@@ -234,6 +299,8 @@ export function PageTableau() {
 					{s.rappelsEnRetard > 1 ? "s" : ""} en retard.
 				</p>
 			</section>
+
+			<Analyse candidatures={candidatures.data} />
 
 			<section aria-labelledby="titre-statuts" className={carte}>
 				<h2 id="titre-statuts">Répartition par statut</h2>

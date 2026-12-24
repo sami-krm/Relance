@@ -65,8 +65,9 @@ https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
 - Une relance est **proposée une semaine après chaque envoi** (délai réglable).
 - Rappels de relance, d'entretien, de date limite ou de tâche, à faire, reporter (+3 jours, +1 semaine, date au choix) ou supprimer.
 - Les candidatures **sans réponse depuis trois semaines** sont signalées : relancer ou abandonner, c'est vous qui décidez.
-- Un **e-mail récapitulatif à 7 h** (heure de Paris, été comme hiver) le jour des rappels, désactivable.
-- **Vue calendrier** mensuelle et **export .ics** des rappels à faire, pour Google Agenda, Outlook ou Calendrier.
+- **Heure et lieu des entretiens** (adresse ou lien de visio).
+- Un **e-mail récapitulatif à 7 h** (heure de Paris, été comme hiver) le jour des rappels et la veille des entretiens, désactivable.
+- **Vue calendrier** mensuelle, **abonnement d'agenda** par une adresse privée (Google Agenda, Outlook, Calendrier), remplaçable à tout moment, et export .ics.
 
 ### 🗂️ Profil, documents, entreprises et offres
 - Profil complet (formation, rythme d'alternance, recherche, parcours), avec pour chaque champ le choix de pouvoir le réutiliser.
@@ -81,7 +82,7 @@ https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
 - Filtres préremplis depuis le profil : métier, ville, distance, date de début.
 - **Ajout en un clic** à « Mes offres », avec la source ; l'entreprise est retrouvée ou créée.
 - **Doublons repérés** : même identifiant à la source, ou même entreprise, même intitulé et même ville.
-- **Recherches enregistrées** avec leurs filtres, relancées en un clic.
+- **Recherches enregistrées** avec leurs filtres, relancées en un clic, et **alertes par e-mail** : trois au plus par compte, vérifiées une fois par jour, un message seulement s'il y a du nouveau.
 - **Ajout depuis un lien** : Relance lit la page de l'offre (données schema.org `JobPosting`, sinon titre et description) et préremplit le formulaire ; une page illisible passe en saisie manuelle. Seules les adresses web publiques sont lues.
 - **Profil prérempli depuis le CV** (PDF ou DOCX), lu dans le navigateur : le CV n'est envoyé nulle part, et chaque valeur est proposée avant d'être reprise.
 - **Offres expirées signalées** : chaque matin, les offres ajoutées sont vérifiées auprès de La bonne alternance (pourvue, annulée, retirée ou date passée).
@@ -105,7 +106,8 @@ https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
 
 ### 📊 Tableau de bord et données
 - Candidatures en cours, envoyées dans la semaine et le mois, entretiens à venir, rappels, réponses et **taux de réponse**, répartition par statut.
-- **Export CSV** des candidatures, prêt pour Excel.
+- **Analyse par source et par canal** : envois, réponses et entretiens obtenus, d'après l'historique.
+- **Export CSV** des candidatures, prêt pour Excel, et **import CSV** depuis un tableur, sans doublon.
 - **Suppression du compte** : données et fichiers effacés définitivement.
 - Installable sur le téléphone comme une application.
 
@@ -120,8 +122,8 @@ https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
 | E-mails | Brevo (connexion et rappels) |
 | IA | Cloudflare Workers AI, Mistral Small 3.1 (brouillons, avec accord) |
 | Offres | API La bonne alternance, ROMEO (France Travail), geo.api.gouv.fr |
-| Tâche planifiée | Cron Trigger Cloudflare, chaque matin |
-| Qualité | Vitest dans le runtime Workers, Biome, TypeScript strict, GitHub Actions |
+| Tâches planifiées | Cron Triggers Cloudflare : rappels du matin, alertes en journée |
+| Qualité | Vitest dans le runtime Workers, Playwright, Biome, TypeScript strict, GitHub Actions |
 
 ## Architecture
 
@@ -133,7 +135,7 @@ Un seul Worker Cloudflare
  ├── fichiers du front (React compilé)
  ├── /api/*  API REST (Hono) ──► D1, base SQL en juridiction UE
  │                           ──► R2, fichiers PDF privés en juridiction UE
- └── tâche planifiée du matin ──► Brevo (e-mails de rappel)
+ └── tâches planifiées ──► Brevo (rappels du matin, alertes de recherche)
 ```
 
 - **Coût : 0 €.** Tout tient dans l'offre gratuite de Cloudflare et de Brevo.
@@ -173,6 +175,7 @@ npm run dev
 npm run lint        # Biome
 npm run typecheck   # TypeScript (front et Worker)
 npm test            # Vitest dans le runtime Workers
+npm run test:e2e    # Playwright : parcours complet dans Chrome (fermer npm run dev avant)
 ```
 
 Les tests couvrent les parcours de l'API : connexion et usage unique du lien, limitation de débit, isolation des comptes, import et suppression des CV, candidatures et historique, relance automatique, e-mail du matin, export CSV et suppression du compte. GitHub Actions les lance à chaque push.
@@ -196,6 +199,7 @@ src/
 └── db/            # schéma Drizzle
 migrations/        # migrations SQL générées
 tests/             # tests Vitest de l'API
+e2e/               # parcours complet avec Playwright
 public/            # icônes, manifeste et en-têtes de sécurité
 docs/              # cahier des charges, architecture, aperçu
 wrangler.jsonc     # Worker, D1, R2, cron, limitation de débit

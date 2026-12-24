@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import type { z } from "zod";
 import {
@@ -19,6 +19,7 @@ import {
 	reponseSchema,
 	sectionsProfil,
 } from "../shared/schemas";
+import type { Etapes } from "../shared/statistiques";
 import { relanceAuto } from "./rappels";
 import { bd, type Contexte, exigerSession } from "./session";
 
@@ -198,6 +199,30 @@ export const routesCandidatures = new Hono<Contexte>()
 				.orderBy(desc(candidature.updatedAt)),
 		),
 	)
+	// Étapes atteintes d'après l'historique, pour l'analyse du tableau de bord.
+	.get("/etapes", async (c) => {
+		const lignes = await bd(c.env)
+			.select({
+				id: evenement.candidatureId,
+				entretien: sql<number>`max(${evenement.statut} is 'entretien')`,
+			})
+			.from(evenement)
+			.innerJoin(candidature, eq(candidature.id, evenement.candidatureId))
+			.where(
+				and(
+					eq(candidature.userId, c.var.userId),
+					sql`(${evenement.type} = 'reponse' or ${evenement.statut} in ('reponse', 'entretien', 'offre', 'refusee'))`,
+				),
+			)
+			.groupBy(evenement.candidatureId);
+		return c.json<Etapes[]>(
+			lignes.map((l) => ({
+				id: l.id,
+				reponse: true,
+				entretien: !!l.entretien,
+			})),
+		);
+	})
 	.post("/", async (c) => {
 		const r = candidatureSchema.safeParse(await c.req.json().catch(() => null));
 		if (!r.success)

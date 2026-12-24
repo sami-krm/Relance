@@ -42,3 +42,31 @@ export function statistiques(
 		})),
 	};
 }
+
+export type Etapes = { id: string; reponse: boolean; entretien: boolean };
+
+// Réponses et entretiens obtenus par source ou par canal. L'historique compte : une candidature refusée
+// après un entretien a bien obtenu un entretien.
+export function parOrigine(
+	candidatures: { id: string; statut: Statut; source: string; canal: string }[],
+	etapes: Etapes[],
+	cle: "source" | "canal",
+) {
+	const passees = new Map(etapes.map((e) => [e.id, e]));
+	const groupes = Map.groupBy(
+		candidatures.filter((c) => c.statut !== "brouillon"),
+		(c) => c[cle] || "Non précisé",
+	);
+	return [...groupes]
+		.map(([nom, liste]) => ({
+			nom,
+			envoyees: liste.length,
+			reponses: liste.filter(
+				(c) => avecReponse.includes(c.statut) || passees.get(c.id)?.reponse,
+			).length,
+			entretiens: liste.filter(
+				(c) => c.statut === "entretien" || passees.get(c.id)?.entretien,
+			).length,
+		}))
+		.sort((a, b) => b.envoyees - a.envoyees || a.nom.localeCompare(b.nom));
+}

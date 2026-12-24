@@ -5,45 +5,82 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import "@fontsource-variable/inter";
 import "./index.css";
 import { Accueil } from "./accueil";
-import {
-	PageCandidature,
-	PageCandidatures,
-	PageNouvelleCandidature,
-} from "./candidatures";
-import { PageDocuments } from "./documents";
-import { Confidentialite, MentionsLegales } from "./legal";
-import { Connexion, LienConnexion, PageIntrouvable } from "./pages";
-import { PageProfil } from "./profil";
-import { PageParametres, PageRappels } from "./rappels";
-import { PageRecherche } from "./recherche";
-import { PageEntreprise, PageEntreprises, PageOffres } from "./repertoire";
-import { PageTableau } from "./tableau";
-import { EspaceConnecte } from "./ui";
+import { EspaceConnecte, PageErreur } from "./ui";
+
+// Après un déploiement, un onglet resté ouvert demande des fichiers qui n'existent plus : on recharge,
+// une fois par minute au plus pour ne pas tourner en boucle.
+window.addEventListener("vite:preloadError", (e) => {
+	const dernier = Number(sessionStorage.getItem("rechargement"));
+	if (Date.now() - dernier < 60_000) return;
+	sessionStorage.setItem("rechargement", String(Date.now()));
+	e.preventDefault();
+	window.location.reload();
+});
+
+// Chaque page est un fichier chargé à la demande ; seul l'accueil est dans le fichier principal.
+const page =
+	<M,>(charger: () => Promise<M>, nom: keyof M) =>
+	async () => ({ Component: (await charger())[nom] as React.ComponentType });
+const candidatures = () => import("./candidatures");
+const legal = () => import("./legal");
+const pages = () => import("./pages");
+const rappels = () => import("./rappels");
+const repertoire = () => import("./repertoire");
 
 const router = createBrowserRouter([
-	{ path: "/", element: <Accueil /> },
-	{ path: "/connexion", element: <Connexion /> },
-	{ path: "/connexion/lien", element: <LienConnexion /> },
 	{
-		element: <EspaceConnecte />,
+		errorElement: <PageErreur />,
+		HydrateFallback: () => null,
 		children: [
-			{ path: "/tableau", element: <PageTableau /> },
-			{ path: "/candidatures", element: <PageCandidatures /> },
-			{ path: "/candidatures/nouvelle", element: <PageNouvelleCandidature /> },
-			{ path: "/candidatures/:id", element: <PageCandidature /> },
-			{ path: "/rappels", element: <PageRappels /> },
-			{ path: "/parametres", element: <PageParametres /> },
-			{ path: "/profil", element: <PageProfil /> },
-			{ path: "/documents", element: <PageDocuments /> },
-			{ path: "/entreprises", element: <PageEntreprises /> },
-			{ path: "/entreprises/:id", element: <PageEntreprise /> },
-			{ path: "/offres", element: <PageOffres /> },
-			{ path: "/recherche", element: <PageRecherche /> },
+			{ path: "/", element: <Accueil /> },
+			{ path: "/connexion", lazy: page(pages, "Connexion") },
+			{ path: "/connexion/lien", lazy: page(pages, "LienConnexion") },
+			{
+				element: <EspaceConnecte />,
+				children: [
+					{
+						path: "/tableau",
+						lazy: page(() => import("./tableau"), "PageTableau"),
+					},
+					{
+						path: "/candidatures",
+						lazy: page(candidatures, "PageCandidatures"),
+					},
+					{
+						path: "/candidatures/nouvelle",
+						lazy: page(candidatures, "PageNouvelleCandidature"),
+					},
+					{
+						path: "/candidatures/:id",
+						lazy: page(candidatures, "PageCandidature"),
+					},
+					{ path: "/rappels", lazy: page(rappels, "PageRappels") },
+					{ path: "/parametres", lazy: page(rappels, "PageParametres") },
+					{
+						path: "/profil",
+						lazy: page(() => import("./profil"), "PageProfil"),
+					},
+					{
+						path: "/documents",
+						lazy: page(() => import("./documents"), "PageDocuments"),
+					},
+					{ path: "/entreprises", lazy: page(repertoire, "PageEntreprises") },
+					{
+						path: "/entreprises/:id",
+						lazy: page(repertoire, "PageEntreprise"),
+					},
+					{ path: "/offres", lazy: page(repertoire, "PageOffres") },
+					{
+						path: "/recherche",
+						lazy: page(() => import("./recherche"), "PageRecherche"),
+					},
+				],
+			},
+			{ path: "/mentions-legales", lazy: page(legal, "MentionsLegales") },
+			{ path: "/confidentialite", lazy: page(legal, "Confidentialite") },
+			{ path: "*", lazy: page(pages, "PageIntrouvable") },
 		],
 	},
-	{ path: "/mentions-legales", element: <MentionsLegales /> },
-	{ path: "/confidentialite", element: <Confidentialite /> },
-	{ path: "*", element: <PageIntrouvable /> },
 ]);
 const queryClient = new QueryClient();
 

@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { type Statut, statuts } from "./statuts";
+
+export * from "./statuts";
 
 type Champ = {
 	cle: string;
@@ -184,25 +187,6 @@ export type Offre = z.infer<typeof offreSchema> & {
 };
 
 // Candidatures
-export const statuts = [
-	"brouillon",
-	"envoyee",
-	"reponse",
-	"entretien",
-	"offre",
-	"refusee",
-	"abandonnee",
-] as const;
-export type Statut = (typeof statuts)[number];
-export const libellesStatut: Record<Statut, string> = {
-	brouillon: "Brouillon",
-	envoyee: "Envoyée",
-	reponse: "Réponse reçue",
-	entretien: "Entretien",
-	offre: "Offre reçue",
-	refusee: "Refusée",
-	abandonnee: "Abandonnée",
-};
 export const canaux = [
 	"Site de l'offre",
 	"E-mail",
@@ -269,15 +253,21 @@ const typeRappel = z.enum(
 	Object.keys(typesRappel) as [TypeRappel, ...TypeRappel[]],
 );
 
+const heure = vide.or(z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/));
+
 export const rappelSchema = z.object({
 	type: typeRappel,
 	titre: requis,
 	date: z.iso.date(),
+	heure: heure.default(""),
+	lieu: texte(500),
 	candidatureId: idFacultatif,
 });
 export const modificationRappelSchema = z.object({
 	titre: requis.optional(),
 	date: z.iso.date().optional(),
+	heure: heure.optional(),
+	lieu: z.string().trim().max(500).optional(),
 	statut: z.enum(["a_faire", "fait"]).optional(),
 });
 export type Rappel = {
@@ -285,6 +275,8 @@ export type Rappel = {
 	type: TypeRappel;
 	titre: string;
 	date: string;
+	heure: string;
+	lieu: string;
 	candidatureId: string | null;
 	statut: "a_faire" | "fait";
 	emailEnvoye: boolean;
@@ -330,6 +322,7 @@ export const rechercheEnregistreeSchema = z.object({
 export type RechercheEnregistree = z.infer<
 	typeof rechercheEnregistreeSchema
 > & { id: string };
+export const ALERTES_MAX = 3;
 
 export type OffreTrouvee = {
 	source: SourceOffres;
@@ -410,6 +403,12 @@ export function memeOffre(
 	return !la || !lb || la.includes(lb) || lb.includes(la);
 }
 
+export const cleOffre = (o: {
+	entreprise: string;
+	intitule: string;
+	lieu: string;
+}) => [o.entreprise, o.intitule, o.lieu].map(normaliser).join("|");
+
 export type ResultatRecherche = {
 	offres: OffreTrouvee[];
 	// Métiers du ROME reconnus à partir des mots-clés, affichés pour que la recherche reste compréhensible.
@@ -482,3 +481,22 @@ export type ResultatEntreprises = {
 	metiers: string[];
 	message?: string;
 };
+
+// Import de candidatures depuis un tableur : le navigateur lit le fichier, l'API reçoit des lignes propres.
+export const IMPORT_PAR_LOT = 100;
+export const ligneImportSchema = z.object({
+	poste: requis,
+	entreprise: requis,
+	statut: z.enum(statuts),
+	dateEnvoi: dateOuVide,
+	canal: z.enum(["", ...canaux]).default(""),
+	source: texte(),
+	lien: lienWeb,
+	etiquettes: z.array(z.string().trim().min(1).max(40)).max(20).default([]),
+	notes: texte(5000),
+});
+export type LigneImport = z.infer<typeof ligneImportSchema>;
+export const importSchema = z.object({
+	lignes: z.array(ligneImportSchema).min(1).max(IMPORT_PAR_LOT),
+});
+export type ResultatImport = { importees: number; dejaPresentes: number };

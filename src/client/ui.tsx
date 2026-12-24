@@ -7,7 +7,7 @@ import {
 	ScrollRestoration,
 	useLocation,
 } from "react-router";
-import { libellesStatut, type Statut } from "../shared/schemas";
+import { libellesStatut, type Statut } from "../shared/statuts";
 import { authClient } from "./auth";
 import { InviteInstallation } from "./installation";
 
@@ -834,5 +834,24 @@ export function EspaceConnecte() {
 			</div>
 			<InviteInstallation />
 		</div>
+	);
+}
+
+// Affichée si une page ne se charge pas (hors ligne, par exemple) ou plante.
+export function PageErreur() {
+	return (
+		<Page titre="Erreur">
+			<h1 className="text-2xl font-semibold tracking-tight">
+				Cette page n'a pas pu s'afficher
+			</h1>
+			<p>Vérifiez votre connexion, puis rechargez la page.</p>
+			<button
+				type="button"
+				className={bouton}
+				onClick={() => window.location.reload()}
+			>
+				Recharger
+			</button>
+		</Page>
 	);
 }

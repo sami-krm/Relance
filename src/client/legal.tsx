@@ -17,7 +17,7 @@ function PageTexte({
 					← Relance
 				</Link>
 				<h1 className="text-3xl font-bold">{titre}</h1>
-				<p className={`text-sm ${discret}`}>Version du 26 novembre 2026.</p>
+				<p className={`text-sm ${discret}`}>Version du 24 décembre 2026.</p>
 				{children}
 			</main>
 			<Pied />
@@ -88,6 +88,10 @@ export function Confidentialite() {
 					Pour la sécurité de votre session : le navigateur utilisé (pas votre
 					adresse IP).
 				</li>
+				<li>
+					En cas de panne : un journal d'erreurs technique, sans enregistrement
+					systématique des requêtes.
+				</li>
 			</ul>
 			<p>
 				Base légale : l'exécution du service que vous demandez en créant un
@@ -101,9 +105,10 @@ export function Confidentialite() {
 					pour acheminer les pages et limiter les abus.
 				</li>
 				<li>
-					Brevo (France) envoie les e-mails de connexion et de rappel : il
-					reçoit votre adresse e-mail et le contenu de l'e-mail. Brevo compte
-					les ouvertures d'e-mails de façon anonyme, sans les rattacher à vous.
+					Brevo (France) envoie les e-mails de connexion, de rappel et d'alerte
+					: il reçoit votre adresse e-mail et le contenu de l'e-mail. Brevo
+					compte les ouvertures d'e-mails de façon anonyme, sans les rattacher à
+					vous.
 				</li>
 				<li>
 					Quand vous recherchez des offres : ROMEO (France Travail) reçoit les
@@ -114,6 +119,22 @@ export function Confidentialite() {
 					distance. Aucun de ces services ne reçoit votre nom, votre adresse
 					e-mail ou votre CV, qui est lu uniquement dans votre navigateur pour
 					préremplir le profil.
+				</li>
+				<li>
+					Si vous activez une alerte sur une recherche enregistrée, Relance
+					refait cette recherche chaque jour auprès des mêmes services, avec les
+					mêmes données.
+				</li>
+				<li>
+					Si vous créez une adresse d'abonnement à l'agenda : l'agenda auquel
+					vous la donnez (Google, Outlook, Apple…) lit le titre, la date,
+					l'heure et le lieu de vos rappels à faire. Toute personne qui a cette
+					adresse peut les lire ; vous pouvez la changer ou la désactiver dans
+					la page Rappels.
+				</li>
+				<li>
+					Le journal d'erreurs est conservé par Cloudflare et peut être stocké
+					hors de l'Union européenne.
 				</li>
 				<li>
 					Seulement si vous avez donné votre accord pour les brouillons par IA :
@@ -131,6 +152,7 @@ export function Confidentialite() {
 				<li>Vos données : jusqu'à la suppression de votre compte.</li>
 				<li>Les liens de connexion : 15 minutes, et un seul usage.</li>
 				<li>Les sessions : 7 jours sans activité.</li>
+				<li>Le journal d'erreurs : 7 jours au plus.</li>
 			</ul>
 			<h2>Cookies</h2>
 			<p>

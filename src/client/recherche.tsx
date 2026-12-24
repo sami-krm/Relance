@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { Link } from "react-router";
 import {
+	ALERTES_MAX,
 	type Entreprise,
 	memeOffre,
 	normaliser,
@@ -258,12 +259,34 @@ function Enregistrees({
 	onRelancer: (r: RechercheEnregistree) => void;
 }) {
 	const recherches = useRessource<RechercheEnregistree>("/recherches");
+	const qc = useQueryClient();
+	const alertes = useQuery({
+		queryKey: ["/recherche/alertes"],
+		queryFn: () => api<string[]>("/recherche/alertes"),
+	});
 	const [erreur, setErreur] = useState("");
 	const liste = recherches.liste.data ?? [];
 	if (!liste.length) return null;
+
+	async function basculer(id: string, active: boolean) {
+		setErreur("");
+		try {
+			await api(`/recherche/alertes/${id}`, {
+				method: active ? "DELETE" : "PUT",
+			});
+		} catch (e) {
+			setErreur((e as Error).message);
+		}
+		await qc.invalidateQueries({ queryKey: ["/recherche/alertes"] });
+	}
 	return (
 		<section className="flex flex-col gap-2">
 			<h2 className="text-lg font-semibold">Mes recherches enregistrées</h2>
+			<p className={`text-sm ${discret}`}>
+				Avec une alerte, Relance refait la recherche une fois par jour et vous
+				écrit seulement s'il y a de nouvelles offres. {ALERTES_MAX} alertes au
+				plus.
+			</p>
 			{erreur && (
 				<p role="alert" className={alerte}>
 					{erreur}
@@ -284,6 +307,17 @@ function Enregistrees({
 								.filter(Boolean)
 								.join(" · ")}
 						</span>
+						{alertes.data && (
+							<label className="flex items-center gap-1.5 text-sm">
+								<input
+									type="checkbox"
+									checked={alertes.data.includes(r.id)}
+									onChange={() => basculer(r.id, alertes.data.includes(r.id))}
+								/>
+								Alerte par e-mail
+								<span className="sr-only"> pour {r.nom}</span>
+							</label>
+						)}
 						<button
 							type="button"
 							className="text-sm underline"

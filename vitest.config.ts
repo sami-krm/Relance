@@ -21,5 +21,8 @@ export default defineConfig({
 			},
 		})),
 	],
-	test: { setupFiles: ["./tests/apply-migrations.ts"] },
+	test: {
+		include: ["tests/**/*.test.ts"],
+		setupFiles: ["./tests/apply-migrations.ts"],
+	},
 });

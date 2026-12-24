@@ -34,6 +34,61 @@ const dateFr = (iso: string) =>
 		month: "short",
 	});
 
+const quand = (r: Rappel) =>
+	`${dateFr(r.date)}${r.heure ? ` à ${r.heure.replace(":", " h ")}` : ""}`;
+
+// Un lieu peut être une adresse ou un lien de visio ; seul un vrai lien web est cliquable.
+function Lieu({ lieu }: { lieu: string }) {
+	if (!/^https?:\/\/\S+$/i.test(lieu))
+		return <span className={`text-sm break-words ${discret}`}>{lieu}</span>;
+	return (
+		<a
+			href={lieu}
+			target="_blank"
+			rel="noreferrer"
+			className={`text-sm break-all ${lien}`}
+		>
+			{lieu}
+		</a>
+	);
+}
+
+function ChampsEntretien({
+	heure,
+	lieu,
+	onChange,
+}: {
+	heure: string;
+	lieu: string;
+	onChange: (v: { heure: string; lieu: string }) => void;
+}) {
+	const id = useId();
+	return (
+		<>
+			<label htmlFor={`${id}-heure`} className="font-medium">
+				Heure (heure de Paris)
+			</label>
+			<input
+				id={`${id}-heure`}
+				type="time"
+				value={heure}
+				onChange={(e) => onChange({ heure: e.target.value, lieu })}
+				className={`${champ} min-w-0`}
+			/>
+			<label htmlFor={`${id}-lieu`} className="font-medium">
+				Adresse ou lien de la visio
+			</label>
+			<input
+				id={`${id}-lieu`}
+				maxLength={500}
+				value={lieu}
+				onChange={(e) => onChange({ heure, lieu: e.target.value })}
+				className={`${champ} min-w-0`}
+			/>
+		</>
+	);
+}
+
 function useReglages() {
 	return useQuery({
 		queryKey: ["/reglages"],
@@ -52,6 +107,8 @@ function ElementRappel({
 }) {
 	const { modifier, supprimer } = useRessource<Rappel>("/rappels");
 	const [date, setDate] = useState("");
+	const [details, setDetails] = useState({ heure: r.heure, lieu: r.lieu });
+	const [enregistre, setEnregistre] = useState(false);
 	const id = useId();
 	const agir = (p: Promise<unknown>) => p.catch((e) => onErreur(e.message));
 	// Un report part de la date prévue, ou d'aujourd'hui si elle est passée.
@@ -65,7 +122,7 @@ function ElementRappel({
 	const enRetard = !fait && r.date < aujourdhui();
 
 	return (
-		<li className="flex items-start gap-3 py-3">
+		<li className="flex flex-wrap items-start gap-3 py-3 sm:flex-nowrap">
 			<button
 				type="button"
 				aria-pressed={fait}
@@ -83,7 +140,7 @@ function ElementRappel({
 					{fait ? "Remettre à faire" : "Marquer comme fait"} : {r.titre}
 				</span>
 			</button>
-			<div className="flex min-w-0 grow flex-col gap-0.5">
+			<div className="flex min-w-0 grow basis-[calc(100%-2rem)] flex-col gap-0.5 sm:basis-0">
 				<span
 					className={`font-medium ${fait ? `line-through ${discret}` : ""}`}
 				>
@@ -97,9 +154,10 @@ function ElementRappel({
 						}
 					>
 						{enRetard ? "en retard, " : ""}
-						{dateFr(r.date)}
+						{quand(r)}
 					</span>
 				</span>
+				{r.lieu && <Lieu lieu={r.lieu} />}
 				{candidature && (
 					<Link
 						to={`/candidatures/${candidature.id}`}
@@ -108,8 +166,37 @@ function ElementRappel({
 						{candidature.poste}
 					</Link>
 				)}
+				{!fait && r.type === "entretien" && (
+					<details className="mt-1">
+						<summary className={`cursor-pointer text-sm ${discret}`}>
+							Heure et lieu<span className="sr-only"> : {r.titre}</span>
+						</summary>
+						<form
+							className="mt-2 flex flex-col gap-2 text-sm"
+							onSubmit={(e) => {
+								e.preventDefault();
+								agir(modifier(r.id, details).then(() => setEnregistre(true)));
+							}}
+						>
+							<ChampsEntretien
+								{...details}
+								onChange={(v) => {
+									setDetails(v);
+									setEnregistre(false);
+								}}
+							/>
+							<button
+								type="submit"
+								className={`${boutonSecondaire} self-start`}
+							>
+								Enregistrer
+							</button>
+							{enregistre && <p role="status">Heure et lieu enregistrés.</p>}
+						</form>
+					</details>
+				)}
 			</div>
-			<div className="flex shrink-0 items-center gap-1">
+			<div className="ml-auto flex shrink-0 items-center gap-1">
 				{!fait && (
 					<details className="relative">
 						<summary className={`${boutonSecondaire} list-none`}>
@@ -187,6 +274,8 @@ function NouveauRappel({
 		type: "relance" as TypeRappel,
 		titre: posteParDefaut ? `Relancer « ${posteParDefaut} »` : "",
 		date: ajouterJours(aujourdhui(), 7),
+		heure: "",
+		lieu: "",
 		candidatureId: candidatureId ?? "",
 	};
 	const [r, setR] = useState(vide);
@@ -196,7 +285,7 @@ function NouveauRappel({
 		e.preventDefault();
 		setErreur("");
 		try {
-			await creer(r);
+			await creer(r.type === "entretien" ? r : { ...r, heure: "", lieu: "" });
 			setR(vide);
 		} catch (err) {
 			setErreur((err as Error).message);
@@ -242,6 +331,13 @@ function NouveauRappel({
 				onChange={(e) => setR({ ...r, date: e.target.value })}
 				className={champ}
 			/>
+			{r.type === "entretien" && (
+				<ChampsEntretien
+					heure={r.heure}
+					lieu={r.lieu}
+					onChange={(v) => setR({ ...r, ...v })}
+				/>
+			)}
 			{candidatures && (
 				<>
 					<label htmlFor={`${id}-cand`} className="font-medium">
@@ -331,7 +427,7 @@ export function PageRappels() {
 				description={
 					<>
 						{reglages.emailsRappel
-							? "Un e-mail récapitule vos rappels du jour à 7 h (heure de Paris)."
+							? "Un e-mail à 7 h (heure de Paris) récapitule vos rappels du jour et annonce vos entretiens la veille."
 							: "Les e-mails de rappel sont désactivés."}{" "}
 						<Link to="/parametres" className={lien}>
 							Modifier
@@ -365,10 +461,7 @@ export function PageRappels() {
 					<Calendrier rappels={rappels} aujourdhui={auj} />
 				</div>
 			</details>
-			<p className={`text-sm ${discret}`}>
-				L'export .ics s'importe dans Google Agenda, Outlook ou Calendrier ; il
-				n'est pas mis à jour automatiquement.
-			</p>
+			<AbonnementAgenda />
 
 			{sansReponse.length > 0 && (
 				<section className={`${carte} border-amber-200 dark:border-amber-900`}>
@@ -475,6 +568,118 @@ export function PageRappels() {
 				</details>
 			)}
 		</>
+	);
+}
+
+function AbonnementAgenda() {
+	const id = useId();
+	const qc = useQueryClient();
+	const cle = ["/rappels/abonnement"];
+	const adresse = useQuery({
+		queryKey: cle,
+		queryFn: () => api<{ adresse: string | null }>("/rappels/abonnement"),
+	}).data?.adresse;
+	const [message, setMessage] = useState("");
+	const [erreur, setErreur] = useState("");
+
+	async function agir(method: "POST" | "DELETE", fait: string) {
+		setErreur("");
+		setMessage("");
+		try {
+			await api("/rappels/abonnement", { method });
+			await qc.invalidateQueries({ queryKey: cle });
+			setMessage(fait);
+		} catch (e) {
+			setErreur((e as Error).message);
+		}
+	}
+
+	return (
+		<details className={carte}>
+			<summary className="font-semibold">
+				Voir mes rappels dans mon agenda
+			</summary>
+			<div className="mt-3 flex flex-col gap-3">
+				<p className={`text-sm ${discret}`}>
+					Abonnez Google Agenda, Outlook ou Calendrier à une adresse privée :
+					vos rappels à faire y apparaissent et se mettent à jour tout seuls, au
+					rythme choisi par votre agenda (parfois plusieurs heures). L'export
+					.ics, lui, est une copie qui ne bouge plus.
+				</p>
+				{adresse === null && (
+					<button
+						type="button"
+						className={`${boutonSecondaire} self-start`}
+						onClick={() => agir("POST", "Adresse créée.")}
+					>
+						Créer mon adresse d'abonnement
+					</button>
+				)}
+				{adresse && (
+					<>
+						<label htmlFor={id} className="font-medium">
+							Votre adresse d'abonnement
+						</label>
+						<div className="flex flex-wrap gap-2">
+							<input
+								id={id}
+								readOnly
+								value={adresse}
+								onFocus={(e) => e.target.select()}
+								className={`${champ} min-w-0 grow text-sm`}
+							/>
+							<button
+								type="button"
+								className={boutonSecondaire}
+								onClick={() =>
+									navigator.clipboard.writeText(adresse).then(
+										() => setMessage("Adresse copiée."),
+										() =>
+											setErreur("Copie impossible : sélectionnez l'adresse."),
+									)
+								}
+							>
+								Copier
+							</button>
+						</div>
+						<p className={`text-sm ${discret}`}>
+							Dans Google Agenda : « Autres agendas », puis « À partir de l'URL
+							». Toute personne qui a cette adresse peut lire vos rappels : ne
+							la partagez pas.
+						</p>
+						<div className="flex flex-wrap gap-2">
+							<button
+								type="button"
+								className={boutonSecondaire}
+								onClick={() =>
+									window.confirm(
+										"Changer d'adresse ? Les agendas déjà abonnés ne seront plus mis à jour.",
+									) &&
+									agir("POST", "Nouvelle adresse créée, l'ancienne est coupée.")
+								}
+							>
+								Changer d'adresse
+							</button>
+							<button
+								type="button"
+								className={boutonSecondaire}
+								onClick={() => agir("DELETE", "Abonnement désactivé.")}
+							>
+								Désactiver
+							</button>
+						</div>
+					</>
+				)}
+				<p role="status" className="text-sm empty:hidden">
+					{message}
+				</p>
+				{erreur && (
+					<p role="alert" className={alerte}>
+						{erreur}
+					</p>
+				)}
+			</div>
+		</details>
 	);
 }
 
@@ -590,7 +795,8 @@ function FormulaireReglages({ initial }: { initial: Reglages }) {
 							checked={r.emailsRappel}
 							onChange={(e) => setR({ ...r, emailsRappel: e.target.checked })}
 						/>
-						Recevoir un e-mail le jour de mes rappels (à 7 h, heure de Paris)
+						Recevoir un e-mail le jour de mes rappels et la veille de mes
+						entretiens (à 7 h, heure de Paris)
 					</label>
 				</fieldset>
 				<button type="submit" className={bouton}>

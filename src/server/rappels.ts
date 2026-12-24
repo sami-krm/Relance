@@ -1,4 +1,4 @@
-import { and, asc, eq, lte, sql } from "drizzle-orm";
+import { and, asc, eq, lte, or, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import {
 	candidature,
@@ -10,11 +10,11 @@ import {
 import {
 	ajouterJours,
 	modificationRappelSchema,
+	type Rappel,
 	type Reglages,
 	rappelSchema,
 	reglagesParDefaut,
 	reglagesSchema,
-	type TypeRappel,
 	typesRappel,
 } from "../shared/schemas";
 import { sendEmail } from "./email";
@@ -104,23 +104,54 @@ function plier(ligne: string) {
 	return morceaux.join("\r\n ");
 }
 
+// Heure de Paris vers l'instant UTC, sans fuseau à décrire dans le fichier.
+function instantParis(date: string, heure: string) {
+	const naif = new Date(`${date}T${heure}:00Z`);
+	const paris = new Intl.DateTimeFormat("sv-SE", {
+		timeZone: "Europe/Paris",
+		dateStyle: "short",
+		timeStyle: "medium",
+	}).format(naif);
+	const decalage = Date.parse(`${paris.replace(" ", "T")}Z`) - naif.getTime();
+	return new Date(naif.getTime() - decalage);
+}
+const horodatageIcs = (d: Date) =>
+	`${d.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+
+// Sans heure, l'événement occupe la journée ; avec une heure, il dure une heure.
+function bornesIcs(date: string, heure: string) {
+	if (!heure)
+		return [
+			`DTSTART;VALUE=DATE:${dateIcs(date)}`,
+			`DTEND;VALUE=DATE:${dateIcs(ajouterJours(date, 1))}`,
+		];
+	const debut = instantParis(date, heure);
+	return [
+		`DTSTART:${horodatageIcs(debut)}`,
+		`DTEND:${horodatageIcs(new Date(debut.getTime() + 3_600_000))}`,
+	];
+}
+
 export function calendrierIcs(
-	rappels: { id: string; type: TypeRappel; titre: string; date: string }[],
+	rappels: Pick<Rappel, "id" | "type" | "titre" | "date" | "heure" | "lieu">[],
 	maintenant = new Date(),
 ) {
-	const horodatage = `${maintenant.toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`;
+	const horodatage = horodatageIcs(maintenant);
 	return [
 		"BEGIN:VCALENDAR",
 		"VERSION:2.0",
 		"PRODID:-//Relance//Rappels//FR",
 		"CALSCALE:GREGORIAN",
+		"X-WR-CALNAME:Relance",
+		"REFRESH-INTERVAL;VALUE=DURATION:PT6H",
+		"X-PUBLISHED-TTL:PT6H",
 		...rappels.flatMap((r) => [
 			"BEGIN:VEVENT",
 			`UID:${r.id}@relance.skrim.dev`,
 			`DTSTAMP:${horodatage}`,
-			`DTSTART;VALUE=DATE:${dateIcs(r.date)}`,
-			`DTEND;VALUE=DATE:${dateIcs(ajouterJours(r.date, 1))}`,
+			...bornesIcs(r.date, r.heure),
 			`SUMMARY:${echapper(`${typesRappel[r.type]} : ${r.titre}`)}`,
+			...(r.lieu ? [`LOCATION:${echapper(r.lieu)}`] : []),
 			"END:VEVENT",
 		]),
 		"END:VCALENDAR",
@@ -130,27 +161,77 @@ export function calendrierIcs(
 		.concat("\r\n");
 }
 
+async function agendaDuCompte(env: Env, userId: string) {
+	const rappels = await bd(env)
+		.select({
+			id: rappel.id,
+			type: rappel.type,
+			titre: rappel.titre,
+			date: rappel.date,
+			heure: rappel.heure,
+			lieu: rappel.lieu,
+		})
+		.from(rappel)
+		.where(and(eq(rappel.userId, userId), eq(rappel.statut, "a_faire")))
+		.orderBy(asc(rappel.date));
+	return calendrierIcs(rappels as Parameters<typeof calendrierIcs>[0]);
+}
+
+const adresseAgenda = (env: Env, jeton: string | null | undefined) =>
+	jeton ? `${env.BETTER_AUTH_URL}/api/agenda/${jeton}` : null;
+
+// Sans session : une application d'agenda ne se connecte pas. Le jeton secret de l'adresse fait foi.
+export const routesAgenda = new Hono<Contexte>().get("/:jeton", async (c) => {
+	const p = await bd(c.env)
+		.select({ userId: preference.userId })
+		.from(preference)
+		.where(eq(preference.agendaJeton, c.req.param("jeton")))
+		.get();
+	if (!p) return c.json({ message: "Agenda introuvable." }, 404);
+	return c.body(await agendaDuCompte(c.env, p.userId), 200, {
+		"content-type": "text/calendar; charset=utf-8",
+		"cache-control": "private, no-store",
+		"x-robots-tag": "noindex",
+	});
+});
+
 export const routesRappels = new Hono<Contexte>()
 	.use(exigerSession)
-	.get("/export.ics", async (c) => {
-		const rappels = await bd(c.env)
-			.select({
-				id: rappel.id,
-				type: rappel.type,
-				titre: rappel.titre,
-				date: rappel.date,
-			})
-			.from(rappel)
-			.where(and(eq(rappel.userId, c.var.userId), eq(rappel.statut, "a_faire")))
-			.orderBy(asc(rappel.date));
-		return c.body(
-			calendrierIcs(rappels as Parameters<typeof calendrierIcs>[0]),
-			200,
-			{
-				"content-type": "text/calendar; charset=utf-8",
-				"content-disposition": 'attachment; filename="relance-rappels.ics"',
-			},
-		);
+	.get("/export.ics", async (c) =>
+		c.body(await agendaDuCompte(c.env, c.var.userId), 200, {
+			"content-type": "text/calendar; charset=utf-8",
+			"content-disposition": 'attachment; filename="relance-rappels.ics"',
+		}),
+	)
+	.get("/abonnement", async (c) => {
+		const p = await bd(c.env)
+			.select({ jeton: preference.agendaJeton })
+			.from(preference)
+			.where(eq(preference.userId, c.var.userId))
+			.get();
+		return c.json({ adresse: adresseAgenda(c.env, p?.jeton) });
+	})
+	// Crée l'adresse, ou la remplace : l'ancienne cesse alors de fonctionner.
+	.post("/abonnement", async (c) => {
+		const agendaJeton = Array.from(
+			crypto.getRandomValues(new Uint8Array(32)),
+			(o) => o.toString(16).padStart(2, "0"),
+		).join("");
+		await bd(c.env)
+			.insert(preference)
+			.values({ userId: c.var.userId, agendaJeton })
+			.onConflictDoUpdate({
+				target: preference.userId,
+				set: { agendaJeton, updatedAt: new Date() },
+			});
+		return c.json({ adresse: adresseAgenda(c.env, agendaJeton) }, 201);
+	})
+	.delete("/abonnement", async (c) => {
+		await bd(c.env)
+			.update(preference)
+			.set({ agendaJeton: null })
+			.where(eq(preference.userId, c.var.userId));
+		return c.body(null, 204);
 	})
 	.get("/", async (c) =>
 		c.json(
@@ -158,7 +239,7 @@ export const routesRappels = new Hono<Contexte>()
 				.select()
 				.from(rappel)
 				.where(eq(rappel.userId, c.var.userId))
-				.orderBy(asc(rappel.date)),
+				.orderBy(asc(rappel.date), asc(rappel.heure)),
 		),
 	)
 	.post("/", async (c) => {
@@ -254,7 +335,8 @@ const marquerEnvoyes = (env: Env, ids: string[]) =>
 			sql`${rappel.id} in (select value from json_each(${JSON.stringify(ids)}))`,
 		);
 
-// Un e-mail par compte avec ses rappels du jour et en retard pas encore envoyés.
+// Un e-mail par compte avec ses rappels du jour et en retard pas encore envoyés, et ses entretiens du lendemain.
+// shortcut: l'annonce de la veille n'est pas marquée en base ; si Cloudflare lançait deux fois le même cron, elle partirait deux fois.
 // L'offre gratuite limite une exécution à 50 appels sortants (Brevo) et 50 requêtes à la base.
 // shortcut: au-delà de 45 comptes le même matin, les suivants reçoivent leur e-mail le lendemain ; passer à l'offre payante ou à une file d'attente avant.
 const ENVOIS_MAX = 45;
@@ -265,6 +347,7 @@ export async function envoyerRappels(
 	envoisMax = ENVOIS_MAX,
 ) {
 	const db = bd(env);
+	const demain = ajouterJours(aujourdhui, 1);
 	const dus = await db
 		.select({
 			id: rappel.id,
@@ -272,6 +355,8 @@ export async function envoyerRappels(
 			type: rappel.type,
 			titre: rappel.titre,
 			date: rappel.date,
+			heure: rappel.heure,
+			lieu: rappel.lieu,
 			email: user.email,
 			emailsRappel: preference.emailsRappel,
 			entreprise: entreprise.nom,
@@ -285,14 +370,15 @@ export async function envoyerRappels(
 			and(
 				eq(rappel.statut, "a_faire"),
 				eq(rappel.emailEnvoye, false),
-				lte(rappel.date, aujourdhui),
+				lte(rappel.date, demain),
+				or(lte(rappel.date, aujourdhui), eq(rappel.type, "entretien")),
 			),
 		)
-		.orderBy(asc(rappel.date));
+		.orderBy(asc(rappel.date), asc(rappel.heure));
 
 	// E-mails désactivés : on marque ces rappels comme traités, sinon ils partiraient tous d'un coup à la réactivation.
 	const silencieux = dus
-		.filter((r) => r.emailsRappel === false)
+		.filter((r) => r.emailsRappel === false && r.date <= aujourdhui)
 		.map((r) => r.id);
 	if (silencieux.length) await marquerEnvoyes(env, silencieux);
 	const parCompte = Map.groupBy(
@@ -303,18 +389,23 @@ export async function envoyerRappels(
 	for (const [email, rappels] of [...parCompte].slice(0, envoisMax)) {
 		const lignes = rappels.map(
 			(r) =>
-				`- ${typesRappel[r.type as keyof typeof typesRappel] ?? r.type} : ${r.titre}${r.entreprise ? ` (${r.entreprise})` : ""}${r.date < aujourdhui ? `, prévu le ${dateFr(r.date)}` : ""}`,
+				`- ${typesRappel[r.type as keyof typeof typesRappel] ?? r.type} : ${r.titre}${r.entreprise ? ` (${r.entreprise})` : ""}${r.date < aujourdhui ? `, prévu le ${dateFr(r.date)}` : r.date === demain ? ", demain" : ""}${r.heure ? ` à ${r.heure}` : ""}${r.lieu ? `, ${r.lieu}` : ""}`,
 		);
 		try {
 			await sendEmail({
 				to: email,
 				subject:
-					rappels.length > 1
-						? `Relance : ${rappels.length} rappels aujourd'hui`
-						: "Relance : un rappel aujourd'hui",
+					rappels[0].date === demain
+						? "Relance : entretien demain"
+						: rappels.length > 1
+							? `Relance : ${rappels.length} rappels`
+							: "Relance : un rappel aujourd'hui",
 				text: `Bonjour,\n\nVos rappels sur Relance :\n${lignes.join("\n")}\n\nPour les voir : ${env.BETTER_AUTH_URL}/rappels\nPour ne plus recevoir ces e-mails : ${env.BETTER_AUTH_URL}/parametres\n\nRelance`,
 			});
-			envoyes.push(...rappels.map((r) => r.id));
+			// Un entretien annoncé la veille est rappelé aussi le matin même.
+			envoyes.push(
+				...rappels.filter((r) => r.date <= aujourdhui).map((r) => r.id),
+			);
 		} catch (e) {
 			// Un envoi raté ne bloque pas les autres comptes ; il sera retenté demain.
 			console.error("Rappels non envoyés", e);
