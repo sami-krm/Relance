@@ -296,7 +296,7 @@ export function Accueil() {
 							<div className="flex flex-wrap items-center gap-4">
 								<Link
 									to="/connexion"
-									className={`${bouton} bouton-arc-en-ciel min-h-12 px-6 text-base`}
+									className={`${bouton} bouton-reflet min-h-12 px-6 text-base`}
 								>
 									Commencer gratuitement
 								</Link>
@@ -445,7 +445,7 @@ export function Accueil() {
 						</div>
 						<Link
 							to="/connexion"
-							className={`${bouton} bouton-arc-en-ciel min-h-12 self-center px-6 text-base`}
+							className={`${bouton} bouton-reflet min-h-12 self-center px-6 text-base`}
 						>
 							Commencer gratuitement
 						</Link>
