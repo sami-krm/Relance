@@ -30,6 +30,12 @@
 
 ## Vidéo de présentation
 
+https://github.com/user-attachments/assets/3a93f80f-b75c-4b42-bd40-560cda11e324
+
+> 36 secondes en motion design, montées à partir de vraies captures de l'application, avec un compte d'exemple et des entreprises inventées.
+
+### Démonstration sur le site
+
 https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
 
 > 37 secondes, filmées sur le vrai site avec un compte d'exemple et des données inventées.
