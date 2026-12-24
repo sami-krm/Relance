@@ -239,7 +239,7 @@ export function Accueil() {
 				>
 					<Link
 						to="/"
-						className="flex items-center gap-2 font-semibold tracking-tight"
+						className="flex items-center gap-2 font-titre font-bold tracking-tight"
 					>
 						<img
 							src="/icone.svg"
