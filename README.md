@@ -30,7 +30,7 @@
 
 ## Vidéo de présentation
 
-https://github.com/user-attachments/assets/82ca671f-8d7e-4c60-939a-236591900dcc
+https://github.com/user-attachments/assets/54e17891-14f5-4322-b92b-312d7c19cb9b
 
 > 25 secondes en motion design, avec une voix off de synthèse (mettez le son), montées à partir de vraies captures de l'application, avec un compte d'exemple et des entreprises inventées.
 
