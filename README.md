@@ -36,9 +36,9 @@ https://github.com/user-attachments/assets/54e17891-14f5-4322-b92b-312d7c19cb9b
 
 ### Démonstration sur le site
 
-https://github.com/user-attachments/assets/0e571d90-4759-42ba-b3b0-b75463e4c9f2
+https://github.com/user-attachments/assets/cbca3936-4a42-4fb5-a0f4-32c5d678a5b6
 
-> 37 secondes, filmées sur le vrai site avec un compte d'exemple et des données inventées.
+> 44 secondes en musique et en cinq étapes, de l'offre à l'entretien, montées à partir de vraies captures de l'application, avec un compte d'exemple et des données inventées.
 
 ---
 
