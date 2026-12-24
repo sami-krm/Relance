@@ -39,9 +39,18 @@ test("connexion, candidature envoyée, relance programmée puis faite", async ({
 		label: "Atelier inventé",
 	});
 	await page.getByLabel("Intitulé du poste").fill("Alternance dev web");
-	await page.getByLabel("Statut").selectOption("envoyee");
 	await page.getByRole("button", { name: "Créer la candidature" }).click();
 	await expect(page).toHaveURL(/\/candidatures\/[0-9a-f-]{36}$/);
+
+	// Brouillon : le guide d'envoi est ouvert, et rien n'est marqué « Envoyée » avant la confirmation.
+	await expect(
+		page.getByRole("link", { name: "Ouvrir l'e-mail" }),
+	).toHaveAttribute("href", /^mailto:/);
+	await page.getByRole("button", { name: "C'est envoyé" }).click();
+	await expect(page.getByText("Candidature envoyée.")).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Envoyée", exact: true }),
+	).toHaveAttribute("aria-current", "step");
 
 	// La relance est programmée toute seule, puis on la marque faite.
 	await page.goto("/rappels");

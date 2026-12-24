@@ -96,9 +96,9 @@ https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
 
 ### 📨 Candidature assistée (V2)
 - Depuis une candidature : mode d'envoi, réponses au formulaire, **informations manquantes** signalées.
-- **Aperçu obligatoire** avant envoi : entreprise, poste, destinataire, lien, CV, lettre, réponses et coordonnées partagées, avec « Modifier », « Annuler » et « Confirmer l'envoi ».
+- **Aperçu complet** avant envoi : entreprise, poste, destinataire, lien, CV, lettre, réponses et coordonnées partagées, à relire dans le guide d'envoi en 3 étapes.
 - Relance n'envoie rien elle-même : **e-mail préparé** dans votre messagerie (CV à joindre) ou **site de l'offre** ouvert pour y postuler.
-- À la confirmation, la candidature passe à « Envoyée » et **ce qui a été transmis est conservé**.
+- Après avoir postulé, « C'est envoyé » : la candidature passe à « Envoyée » et **ce qui a été transmis est conservé**.
 
 ### 🎯 Correspondance profil-offre (V2)
 - Sur chaque offre, une **estimation expliquée** : métier et mots-clés, compétences, formation, lieu et mode de travail, contrat et dates.

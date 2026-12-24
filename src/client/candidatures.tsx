@@ -53,14 +53,14 @@ import {
 	lien,
 	Onglets,
 	pastilleStatut,
+	succes,
 } from "./ui";
 
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE");
 
 // Ce que l'utilisateur a de plus utile à faire selon le statut.
 const prochaineEtape: Record<Statut, string> = {
-	brouillon:
-		"choisissez le CV et la lettre, puis préparez l'envoi avec l'aperçu.",
+	brouillon: "envoyez votre candidature en suivant les 3 étapes ci-dessous.",
 	envoyee:
 		"une relance est proposée une semaine après l'envoi ; notez ici la réponse quand elle arrive.",
 	reponse: "répondez au recruteur et notez la suite (entretien, refus…).",
@@ -135,17 +135,19 @@ function Parcours({
 					{prochaineEtape[c.statut]}
 				</p>
 				<span className="flex gap-1 max-sm:-ml-2">
-					{closes.map((s) => (
-						<button
-							key={s}
-							type="button"
-							aria-pressed={c.statut === s}
-							onClick={() => choisir(s)}
-							className={`${boutonTexte} ${c.statut === s ? "bg-zinc-200 text-zinc-950 dark:bg-zinc-700 dark:text-white" : ""}`}
-						>
-							{libellesStatut[s]}
-						</button>
-					))}
+					{closes
+						.filter((s) => s !== "refusee" || c.statut !== "brouillon")
+						.map((s) => (
+							<button
+								key={s}
+								type="button"
+								aria-pressed={c.statut === s}
+								onClick={() => choisir(s)}
+								className={`${boutonTexte} ${c.statut === s ? "bg-zinc-200 text-zinc-950 dark:bg-zinc-700 dark:text-white" : ""}`}
+							>
+								{libellesStatut[s]}
+							</button>
+						))}
 				</span>
 			</div>
 		</section>
@@ -1265,6 +1267,7 @@ export function PageCandidature() {
 	});
 	const [edition, setEdition] = useState(false);
 	const [erreur, setErreur] = useState("");
+	const [envoyee, setEnvoyee] = useState(false);
 	const [reponse, setReponse] = useState({ texte: "", date: aujourdhui() });
 	const idForm = useId();
 
@@ -1332,7 +1335,7 @@ export function PageCandidature() {
 				`${contactLie.nom}${contactLie.role ? ` (${contactLie.role})` : ""}`,
 		],
 		["Canal", c.canal],
-		["Date d'envoi", dateFr(c.dateEnvoi)],
+		["Date d'envoi", c.statut !== "brouillon" && dateFr(c.dateEnvoi)],
 		["Source", c.source],
 		[
 			"Lien de l'offre",
@@ -1369,7 +1372,14 @@ export function PageCandidature() {
 
 	const preparation = (
 		<>
-			<PreparerEnvoi c={c} />
+			<PreparerEnvoi
+				c={c}
+				onModifier={() => setEdition(true)}
+				onEnvoyee={() => {
+					setEnvoyee(true);
+					window.scrollTo({ top: 0 });
+				}}
+			/>
 
 			<BrouillonsIa
 				candidatureId={c.id}
@@ -1384,37 +1394,41 @@ export function PageCandidature() {
 		<>
 			<RappelsCandidature candidatureId={c.id} poste={c.poste} />
 
-			<details className={carte}>
-				<summary className="font-semibold">Ajouter une réponse reçue</summary>
-				<form onSubmit={ajouterReponse} className="flex flex-col gap-3">
-					<label htmlFor={`${idForm}-texte`} className="font-medium">
-						Texte de la réponse (collez le message reçu)
-					</label>
-					<textarea
-						id={`${idForm}-texte`}
-						required
-						rows={4}
-						maxLength={20000}
-						value={reponse.texte}
-						onChange={(e) => setReponse({ ...reponse, texte: e.target.value })}
-						className={champ}
-					/>
-					<label htmlFor={`${idForm}-date`} className="font-medium">
-						Reçue le
-					</label>
-					<input
-						id={`${idForm}-date`}
-						type="date"
-						required
-						value={reponse.date}
-						onChange={(e) => setReponse({ ...reponse, date: e.target.value })}
-						className={champ}
-					/>
-					<button type="submit" className={bouton}>
-						Ajouter la réponse
-					</button>
-				</form>
-			</details>
+			{c.statut !== "brouillon" && (
+				<details className={carte}>
+					<summary className="font-semibold">Ajouter une réponse reçue</summary>
+					<form onSubmit={ajouterReponse} className="flex flex-col gap-3">
+						<label htmlFor={`${idForm}-texte`} className="font-medium">
+							Texte de la réponse (collez le message reçu)
+						</label>
+						<textarea
+							id={`${idForm}-texte`}
+							required
+							rows={4}
+							maxLength={20000}
+							value={reponse.texte}
+							onChange={(e) =>
+								setReponse({ ...reponse, texte: e.target.value })
+							}
+							className={champ}
+						/>
+						<label htmlFor={`${idForm}-date`} className="font-medium">
+							Reçue le
+						</label>
+						<input
+							id={`${idForm}-date`}
+							type="date"
+							required
+							value={reponse.date}
+							onChange={(e) => setReponse({ ...reponse, date: e.target.value })}
+							className={champ}
+						/>
+						<button type="submit" className={bouton}>
+							Ajouter la réponse
+						</button>
+					</form>
+				</details>
+			)}
 		</>
 	);
 
@@ -1431,7 +1445,9 @@ export function PageCandidature() {
 						<Link to={`/entreprises/${c.entrepriseId}`} className={lien}>
 							{nomEntreprise(c.entrepriseId)}
 						</Link>
-						{c.dateEnvoi && <span>· envoyée le {dateFr(c.dateEnvoi)}</span>}
+						{c.statut !== "brouillon" && c.dateEnvoi && (
+							<span>· envoyée le {dateFr(c.dateEnvoi)}</span>
+						)}
 						<Silence c={c} />
 					</span>
 				}
@@ -1466,6 +1482,11 @@ export function PageCandidature() {
 			{erreur && (
 				<p role="alert" className={alerte}>
 					{erreur}
+				</p>
+			)}
+			{envoyee && c.statut === "envoyee" && (
+				<p role="status" className={succes}>
+					Candidature envoyée. Votre relance est programmée dans les rappels.
 				</p>
 			)}
 			<Parcours c={c} changer={changer} />
