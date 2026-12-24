@@ -11,8 +11,8 @@ function PageTexte({
 }) {
 	useTitre(titre);
 	return (
-		<>
-			<main className="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8 [&_h2]:mt-4 [&_h2]:text-xl [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-6">
+		<div className="mx-auto flex min-h-dvh max-w-3xl flex-col px-4">
+			<main className="flex grow flex-col gap-4 py-8 [&_h2]:mt-4 [&_h2]:text-xl [&_h2]:font-semibold [&_ul]:list-disc [&_ul]:pl-6">
 				<Link to="/" className="text-sm underline">
 					← Relance
 				</Link>
@@ -21,7 +21,7 @@ function PageTexte({
 				{children}
 			</main>
 			<Pied />
-		</>
+		</div>
 	);
 }
 
