@@ -58,7 +58,7 @@ function Donnees({ d }: { d: DonneesIa }) {
 			</p>
 			{liste(d.candidature)}
 			<p className={discret}>
-				Votre CV n'est jamais envoyé, et l'IA ne rédige jamais de CV.
+				Votre CV n'est jamais envoyé à l'IA, et elle ne rédige jamais de CV.
 			</p>
 		</div>
 	);

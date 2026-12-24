@@ -111,6 +111,13 @@ export function Confidentialite() {
 					vous.
 				</li>
 				<li>
+					Quand vous demandez à Relance d'envoyer une candidature : Brevo reçoit
+					et transmet au recruteur que vous avez indiqué votre lettre, vos
+					réponses, votre CV, votre nom, votre adresse e-mail et les coordonnées
+					que vous avez choisi de partager. Vous voyez ce contenu avant chaque
+					envoi.
+				</li>
+				<li>
 					Quand vous recherchez des offres : ROMEO (France Travail) reçoit les
 					mots-clés saisis pour reconnaître les métiers correspondants, à l'aide
 					d'une intelligence artificielle ; geo.api.gouv.fr (État) reçoit la
@@ -141,9 +148,9 @@ export function Confidentialite() {
 					Cloudflare Workers AI (modèle Mistral Small 3.1) reçoit les champs de
 					votre profil que vous avez autorisés au partage et la candidature
 					concernée, pour rédiger le brouillon demandé. Ce calcul peut avoir
-					lieu hors de l'Union européenne. Votre CV n'est jamais envoyé. Base
-					légale : votre consentement (article 6.1.a du RGPD), que vous pouvez
-					retirer à tout moment dans les paramètres.
+					lieu hors de l'Union européenne. Votre CV n'est jamais envoyé à l'IA.
+					Base légale : votre consentement (article 6.1.a du RGPD), que vous
+					pouvez retirer à tout moment dans les paramètres.
 				</li>
 				<li>Aucun autre service.</li>
 			</ul>

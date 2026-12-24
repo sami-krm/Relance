@@ -23,7 +23,7 @@ const suivi: [string, string, string][] = [
 	[
 		"Jour 0",
 		"Vous postulez",
-		"Relance rassemble le CV, la lettre et les coordonnées à partager, vous montre l'aperçu complet, et vous envoyez vous-même.",
+		"Relance rassemble le CV, la lettre et les coordonnées à partager, vous montre l'aperçu complet, puis envoie l'e-mail au recruteur. Vous pouvez aussi postuler vous-même.",
 	],
 	[
 		"J + 7",
@@ -93,7 +93,7 @@ const engagements = [
 const questions: [string, string][] = [
 	[
 		"Relance envoie-t-elle mes candidatures à ma place ?",
-		"Non. Relance prépare l'envoi et vous montre un aperçu complet. Vous envoyez vous-même, depuis votre messagerie ou sur le site de l'offre, puis la candidature passe à « Envoyée ».",
+		"Oui, par e-mail, si vous avez l'adresse du recruteur : Relance joint votre CV et les réponses arrivent dans votre boîte. Rien ne part sans que vous ayez relu et validé. Pour une offre qui se remplit sur un site, vous postulez vous-même.",
 	],
 	[
 		"D'où viennent les offres ?",

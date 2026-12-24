@@ -43,6 +43,7 @@ test("connexion, candidature envoyée, relance programmée puis faite", async ({
 	await expect(page).toHaveURL(/\/candidatures\/[0-9a-f-]{36}$/);
 
 	// Brouillon : le guide d'envoi est ouvert, et rien n'est marqué « Envoyée » avant la confirmation.
+	await page.getByRole("button", { name: "Mon e-mail" }).click();
 	await expect(
 		page.getByRole("link", { name: "Ouvrir l'e-mail" }),
 	).toHaveAttribute("href", /^mailto:/);

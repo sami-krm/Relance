@@ -293,6 +293,9 @@ export const preference = sqliteTable("preference", {
 	// Générations du jour, pour la limite par compte.
 	iaJour: texte("ia_jour"),
 	iaNombre: integer("ia_nombre").notNull().default(0),
+	// Candidatures envoyées par Relance aujourd'hui, pour la limite par compte.
+	envoiJour: texte("envoi_jour"),
+	envoiNombre: integer("envoi_nombre").notNull().default(0),
 	// Secret de l'adresse d'abonnement à l'agenda, null tant qu'elle n'est pas activée.
 	agendaJeton: text("agenda_jeton").unique(),
 	...horodatage(),

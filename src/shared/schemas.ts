@@ -443,8 +443,10 @@ export type DonneesIa = {
 	candidature: { libelle: string; valeur: string }[];
 };
 
-// Candidature assistée (V2) : Relance prépare, l'utilisateur envoie lui-même.
+// Candidature assistée (V2) : l'utilisateur relit, puis Relance envoie l'e-mail ou l'utilisateur postule lui-même.
+export const QUOTA_ENVOI = 10;
 export const modesEnvoi = {
+	relance: "E-mail envoyé par Relance, avec votre CV",
 	email: "E-mail préparé, envoyé depuis votre messagerie",
 	site: "Candidature sur le site de l'offre",
 } as const;

@@ -27,7 +27,7 @@ export function formatCv(octets: ArrayBuffer): "pdf" | "docx" | null {
 		: null;
 }
 const typeMime = { pdf: "application/pdf", docx: DOCX } as const;
-const formatDe = (cleR2: string | null) =>
+export const formatDe = (cleR2: string | null) =>
 	cleR2?.endsWith(".docx") ? "docx" : "pdf";
 
 // Chaque requête est filtrée par l'utilisateur connecté : un document d'un autre compte répond 404.

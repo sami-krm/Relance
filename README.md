@@ -97,8 +97,9 @@ https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
 ### 📨 Candidature assistée (V2)
 - Depuis une candidature : mode d'envoi, réponses au formulaire, **informations manquantes** signalées.
 - **Aperçu complet** avant envoi : entreprise, poste, destinataire, lien, CV, lettre, réponses et coordonnées partagées, à relire dans le guide d'envoi en 3 étapes.
-- Relance n'envoie rien elle-même : **e-mail préparé** dans votre messagerie (CV à joindre) ou **site de l'offre** ouvert pour y postuler.
-- Après avoir postulé, « C'est envoyé » : la candidature passe à « Envoyée » et **ce qui a été transmis est conservé**.
+- **Envoi par Relance** : après relecture, l'e-mail part au recruteur avec le CV joint, et les réponses reviennent au candidat. Jamais sans validation, 10 par jour et par compte (100 au total, pour garder les e-mails de connexion).
+- Ou envoi par soi-même : **e-mail préparé** dans votre messagerie (CV à joindre) ou **site de l'offre** ouvert pour y postuler.
+- Après avoir postulé soi-même, « C'est envoyé » : la candidature passe à « Envoyée » et **ce qui a été transmis est conservé**.
 
 ### 🎯 Correspondance profil-offre (V2)
 - Sur chaque offre, une **estimation expliquée** : métier et mots-clés, compétences, formation, lieu et mode de travail, contrat et dates.
@@ -120,7 +121,7 @@ https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
 | API | Hono sur Cloudflare Workers, validation Zod (schémas partagés avec le front) |
 | Données | Cloudflare D1 (SQLite) avec Drizzle ORM et ses migrations, Cloudflare R2 pour les PDF |
 | Comptes | Better Auth (lien magique), limitation de débit Cloudflare |
-| E-mails | Brevo (connexion et rappels) |
+| E-mails | Brevo (connexion, rappels et candidatures) |
 | IA | Cloudflare Workers AI, Mistral Small 3.1 (brouillons, avec accord) |
 | Offres | API La bonne alternance, ROMEO (France Travail), geo.api.gouv.fr |
 | Tâches planifiées | Cron Triggers Cloudflare : rappels du matin, alertes en journée |

@@ -1,9 +1,11 @@
-import { expect, it } from "vitest";
-import type {
-	ApercuEnvoi,
-	Candidature,
-	Envoi,
-	Rappel,
+import { env } from "cloudflare:workers";
+import { afterEach, expect, it, vi } from "vitest";
+import {
+	type ApercuEnvoi,
+	type Candidature,
+	type Envoi,
+	QUOTA_ENVOI,
+	type Rappel,
 } from "../src/shared/schemas";
 import { api, connecter, json } from "./outils";
 
@@ -141,3 +143,92 @@ it("accepte un e-mail sans destinataire, bloque le site sans lien et protège le
 
 	expect((await confirmer(cookie, id, "email")).status).toBe(200);
 });
+
+afterEach(() => vi.restoreAllMocks());
+
+// Intercepte Brevo : aucun e-mail ne part pendant les tests.
+function brevo(status = 201) {
+	const envois: Record<string, unknown>[] = [];
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (url, init) => {
+		expect(String(url)).toBe("https://api.brevo.com/v3/smtp/email");
+		envois.push(JSON.parse(String(init?.body)));
+		return Response.json({}, { status });
+	});
+	return envois;
+}
+const statutDe = async (cookie: string) =>
+	(await (await api(cookie, "/candidatures")).json<Candidature[]>())[0].statut;
+
+it("envoie la candidature avec le CV joint, une seule fois même après un double clic", async () => {
+	const { cookie, id } = await preparer("envoi-4@exemple.test");
+	const envois = brevo();
+	const statuts = await Promise.all([
+		confirmer(cookie, id, "relance"),
+		confirmer(cookie, id, "relance"),
+	]);
+	expect(statuts.map((r) => r.status).sort()).toEqual([200, 409]);
+	expect(envois).toHaveLength(1);
+	expect(envois[0]).toMatchObject({
+		sender: {
+			name: "Camille Exemple (via Relance)",
+			email: "relance@skrim.dev",
+		},
+		replyTo: { name: "Camille Exemple", email: "envoi-4@exemple.test" },
+		to: [{ email: "recrutement@exemple.test" }],
+		subject: "Candidature : Alternance développeur web",
+		attachment: [{ name: "CV Camille.pdf", content: btoa("%PDF-1.7\n") }],
+	});
+	expect(envois[0].textContent).toContain("Madame, Monsieur,");
+	expect(envois[0].textContent).not.toContain("Lyon");
+	const [c] = await (await api(cookie, "/candidatures")).json<Candidature[]>();
+	expect(c).toMatchObject({
+		statut: "envoyee",
+		canal: "E-mail",
+		envoi: { mode: "relance", destinataire: "recrutement@exemple.test" },
+	});
+	expect(JSON.stringify(c.envoi)).not.toContain("cleCv");
+});
+
+it("garde le brouillon si l'e-mail ne part pas, puis permet de réessayer", async () => {
+	const { cookie, id } = await preparer("envoi-5@exemple.test");
+	vi.spyOn(console, "error").mockImplementation(() => {});
+	brevo(500);
+	expect((await confirmer(cookie, id, "relance")).status).toBe(502);
+	expect(await statutDe(cookie)).toBe("brouillon");
+	brevo();
+	expect((await confirmer(cookie, id, "relance")).status).toBe(200);
+});
+
+it("n'envoie rien si la candidature est incomplète ou la limite du jour atteinte", async () => {
+	const { cookie, id } = await preparer("envoi-6@exemple.test");
+	const modifier = (corps: unknown) =>
+		api(cookie, `/candidatures/${id}`, { method: "PATCH", ...json(corps) });
+	const envois = brevo();
+
+	await modifier({ lettre: "Bonjour [à compléter]," });
+	expect((await confirmer(cookie, id, "relance")).status).toBe(400);
+	await modifier({ lettre: "" });
+	expect((await confirmer(cookie, id, "relance")).status).toBe(400);
+	await modifier({ lettre: "Bonjour,", cvId: "" });
+	expect((await confirmer(cookie, id, "relance")).status).toBe(400);
+
+	const autre = await preparerSansReseau("envoi-7@exemple.test");
+	await env.DB.prepare(
+		"insert into preference (user_id, envoi_jour, envoi_nombre, created_at, updated_at) select user_id, ?, ?, 0, 0 from application where id = ?",
+	)
+		.bind(
+			new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }),
+			QUOTA_ENVOI,
+			autre.id,
+		)
+		.run();
+	const encore = brevo();
+	expect((await confirmer(autre.cookie, autre.id, "relance")).status).toBe(429);
+	expect(await statutDe(autre.cookie)).toBe("brouillon");
+	expect([...envois, ...encore]).toEqual([]);
+});
+
+async function preparerSansReseau(email: string) {
+	vi.restoreAllMocks();
+	return preparer(email);
+}

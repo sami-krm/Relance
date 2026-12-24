@@ -1,13 +1,15 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { Link } from "react-router";
 import {
 	type ApercuEnvoi,
 	type Candidature,
+	type Contact,
 	type Document,
 	type Envoi,
 	type ModeEnvoi,
 	modesEnvoi,
+	QUOTA_ENVOI,
 } from "../shared/schemas";
 import { api, json, useRessource } from "./api";
 import {
@@ -25,6 +27,12 @@ import {
 const dateFr = (iso: string) =>
 	iso ? new Date(`${iso}T00:00`).toLocaleDateString("fr-FR") : "";
 
+const sortCv: Record<ModeEnvoi, string> = {
+	relance: "joint à l'e-mail",
+	email: "à joindre vous-même à l'e-mail",
+	site: "à déposer vous-même sur le site",
+};
+
 // Le contenu d'un envoi, identique dans l'aperçu et dans ce qui est conservé.
 function Detail({ e }: { e: Envoi }) {
 	const lignes: [string, ReactNode][] = [
@@ -32,7 +40,7 @@ function Detail({ e }: { e: Envoi }) {
 		["Poste", e.poste],
 		["Mode d'envoi", modesEnvoi[e.mode]],
 		[
-			e.mode === "email" ? "Destinataire" : "Site destinataire",
+			e.mode === "site" ? "Site destinataire" : "Destinataire",
 			e.destinataire ||
 				(e.mode === "email" ? "À saisir dans votre messagerie" : ""),
 		],
@@ -50,12 +58,7 @@ function Detail({ e }: { e: Envoi }) {
 				</a>
 			),
 		],
-		[
-			"CV",
-			e.cv
-				? `${e.cv}${e.mode === "email" ? " (à joindre vous-même à l'e-mail)" : " (à déposer vous-même sur le site)"}`
-				: "Aucun",
-		],
+		["CV", e.cv ? `${e.cv} (${sortCv[e.mode]})` : "Aucun"],
 		[
 			"Lettre",
 			e.lettre ? (
@@ -131,7 +134,7 @@ function Etape({
 	);
 }
 
-// Candidature assistée : Relance prépare et montre tout, l'utilisateur envoie lui-même, puis le confirme.
+// Candidature assistée : l'utilisateur relit tout, puis Relance envoie l'e-mail, ou il postule lui-même et le confirme.
 export function PreparerEnvoi({
 	c,
 	onModifier,
@@ -145,7 +148,16 @@ export function PreparerEnvoi({
 	const qc = useQueryClient();
 	const candidatures = useRessource<Candidature>("/candidatures");
 	const docs = useRessource<Document>("/documents").liste.data ?? [];
-	const [mode, setMode] = useState<ModeEnvoi>(c.lien ? "site" : "email");
+	const contacts = useRessource<Contact>("/contacts").liste.data ?? [];
+	const [choix, setMode] = useState<ModeEnvoi>();
+	// Dès que l'adresse du recruteur est connue, Relance peut envoyer elle-même.
+	const mode =
+		choix ??
+		(!c.lien || contacts.some((ct) => ct.id === c.contactId && ct.email)
+			? "relance"
+			: "site");
+	const [adresse, setAdresse] = useState("");
+	const [changer, setChanger] = useState(false);
 	const [reponses, setReponses] = useState(c.reponsesFormulaire);
 	const [ouvert, setOuvert] = useState(false);
 	const [enCours, setEnCours] = useState(false);
@@ -193,7 +205,34 @@ export function PreparerEnvoi({
 			onEnvoyee();
 		});
 
+	// L'adresse saisie devient un contact de l'entreprise, relié à la candidature.
+	const garderAdresse = (e: FormEvent) => {
+		e.preventDefault();
+		agir(async () => {
+			const email = adresse.trim();
+			const connu = contacts.find(
+				(ct) =>
+					ct.entrepriseId === c.entrepriseId &&
+					ct.email.toLowerCase() === email.toLowerCase(),
+			);
+			const { id: contactId } =
+				connu ??
+				(await api<{ id: string }>(
+					"/contacts",
+					json("POST", {
+						entrepriseId: c.entrepriseId,
+						nom: "Recrutement",
+						email,
+					}),
+				));
+			await candidatures.modifier(c.id, { contactId });
+			setChanger(false);
+			setAdresse("");
+		});
+	};
+
 	const a = apercu.data;
+	const parRelance = mode === "relance";
 	const cvs = docs.filter((d) => d.type === "cv");
 	const mailto =
 		a &&
@@ -273,7 +312,7 @@ export function PreparerEnvoi({
 							onBlur={() => garderReponses().catch((e) => setErreur(e.message))}
 						/>
 					</details>
-					{a && (
+					{a && !parRelance && (
 						<details className="text-sm">
 							<summary className="font-medium">
 								Relire tout ce qui sera transmis
@@ -283,7 +322,7 @@ export function PreparerEnvoi({
 							</div>
 						</details>
 					)}
-					{!!a?.manquants.length && (
+					{!parRelance && !!a?.manquants.length && (
 						<p className={`text-sm ${discret}`}>
 							<strong>Il manque :</strong> {a.manquants.join(", ")}. Vous pouvez
 							quand même envoyer.
@@ -291,12 +330,13 @@ export function PreparerEnvoi({
 					)}
 				</Etape>
 
-				<Etape n={2} titre="Postulez">
+				<Etape n={2} titre="Choisissez comment postuler">
 					<Onglets
 						legende="Comment postulez-vous ?"
 						choix={[
-							["site", "Sur le site"],
-							["email", "Par e-mail"],
+							["relance", "Par Relance"],
+							["email", "Mon e-mail"],
+							["site", "Le site"],
 						]}
 						valeur={mode}
 						onChange={(m) => {
@@ -309,7 +349,60 @@ export function PreparerEnvoi({
 							Impossible de préparer l'envoi. Rechargez la page.
 						</p>
 					)}
-					{a?.bloquant ? (
+					{parRelance ? (
+						a && (
+							<>
+								<p className={`text-sm ${discret}`}>
+									Relance envoie l'e-mail à votre place, avec votre lettre et
+									votre CV en pièce jointe. Les réponses arrivent dans votre
+									boîte.
+								</p>
+								{a.destinataire && !changer ? (
+									<div className="flex flex-wrap items-center justify-between gap-2">
+										<p className="min-w-0 text-sm break-words">
+											<span className="font-medium">Destinataire : </span>
+											{a.destinataire}
+										</p>
+										<button
+											type="button"
+											className={boutonSecondaire}
+											onClick={() => setChanger(true)}
+										>
+											Changer
+										</button>
+									</div>
+								) : (
+									<form
+										onSubmit={garderAdresse}
+										className="flex flex-col gap-2"
+									>
+										<label
+											htmlFor={`${id}-adresse`}
+											className="text-sm font-medium"
+										>
+											Adresse e-mail du recruteur
+										</label>
+										<input
+											id={`${id}-adresse`}
+											type="email"
+											required
+											maxLength={200}
+											className={champ}
+											value={adresse}
+											onChange={(e) => setAdresse(e.target.value)}
+										/>
+										<button
+											type="submit"
+											className={`${boutonSecondaire} self-start`}
+											disabled={enCours}
+										>
+											Utiliser cette adresse
+										</button>
+									</form>
+								)}
+							</>
+						)
+					) : a?.bloquant ? (
 						<>
 							<p className="text-sm">{a.bloquant}</p>
 							<button
@@ -344,20 +437,52 @@ export function PreparerEnvoi({
 					)}
 				</Etape>
 
-				<Etape n={3} titre="Revenez ici et confirmez">
-					<p className={`text-sm ${discret}`}>
-						La candidature passe à « Envoyée » et Relance programme votre
-						relance.
-					</p>
-					<button
-						type="button"
-						className={ouvert ? bouton : `${boutonSecondaire} self-start`}
-						disabled={enCours || !a || !!a.bloquant}
-						onClick={confirmer}
-					>
-						C'est envoyé
-					</button>
-				</Etape>
+				{parRelance ? (
+					<Etape n={3} titre="Relisez et envoyez">
+						{a?.bloquant || changer ? (
+							<p className="text-sm">
+								{changer
+									? "Validez d'abord l'adresse du recruteur."
+									: a?.bloquant}
+							</p>
+						) : (
+							a && (
+								<>
+									<div className="text-sm">
+										<Detail e={{ ...a, reponses }} />
+									</div>
+									<button
+										type="button"
+										className={bouton}
+										disabled={enCours || apercu.isFetching}
+										onClick={confirmer}
+									>
+										{enCours ? "Envoi en cours…" : "Envoyer ma candidature"}
+									</button>
+									<p className={`text-sm ${discret}`}>
+										L'e-mail part tout de suite et ne peut pas être annulé.{" "}
+										{QUOTA_ENVOI} envois par jour au plus.
+									</p>
+								</>
+							)
+						)}
+					</Etape>
+				) : (
+					<Etape n={3} titre="Revenez ici et confirmez">
+						<p className={`text-sm ${discret}`}>
+							La candidature passe à « Envoyée » et Relance programme votre
+							relance.
+						</p>
+						<button
+							type="button"
+							className={ouvert ? bouton : `${boutonSecondaire} self-start`}
+							disabled={enCours || !a || !!a.bloquant}
+							onClick={confirmer}
+						>
+							C'est envoyé
+						</button>
+					</Etape>
+				)}
 			</ol>
 			{erreur && (
 				<p role="alert" className={alerte}>
