@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, lte } from "drizzle-orm";
+import { and, asc, eq, lte, sql } from "drizzle-orm";
 import { type Context, Hono } from "hono";
 import {
 	candidature,
@@ -245,6 +245,15 @@ export const doitEnvoyer = (maintenant: Date) =>
 
 const dateFr = (iso: string) => iso.split("-").reverse().join("/");
 
+// Les identifiants passent en un seul paramètre JSON : D1 en refuse plus de 100 par requête.
+const marquerEnvoyes = (env: Env, ids: string[]) =>
+	bd(env)
+		.update(rappel)
+		.set({ emailEnvoye: true })
+		.where(
+			sql`${rappel.id} in (select value from json_each(${JSON.stringify(ids)}))`,
+		);
+
 // Un e-mail par compte avec ses rappels du jour et en retard pas encore envoyés.
 // L'offre gratuite limite une exécution à 50 appels sortants (Brevo) et 50 requêtes à la base.
 // shortcut: au-delà de 45 comptes le même matin, les suivants reçoivent leur e-mail le lendemain ; passer à l'offre payante ou à une file d'attente avant.
@@ -285,11 +294,7 @@ export async function envoyerRappels(
 	const silencieux = dus
 		.filter((r) => r.emailsRappel === false)
 		.map((r) => r.id);
-	if (silencieux.length)
-		await db
-			.update(rappel)
-			.set({ emailEnvoye: true })
-			.where(inArray(rappel.id, silencieux));
+	if (silencieux.length) await marquerEnvoyes(env, silencieux);
 	const parCompte = Map.groupBy(
 		dus.filter((r) => r.emailsRappel !== false),
 		(r) => r.email,
@@ -316,9 +321,5 @@ export async function envoyerRappels(
 		}
 	}
 	// Une seule requête pour tous les rappels envoyés, au lieu d'une par compte.
-	if (envoyes.length)
-		await db
-			.update(rappel)
-			.set({ emailEnvoye: true })
-			.where(inArray(rappel.id, envoyes));
+	if (envoyes.length) await marquerEnvoyes(env, envoyes);
 }

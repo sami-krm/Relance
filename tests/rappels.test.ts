@@ -209,6 +209,38 @@ it("plafonne les e-mails du matin et envoie le reste le lendemain", async () => 
 		expect(envois.filter((e) => e === email)).toHaveLength(1);
 });
 
+// D1 refuse plus de 100 paramètres par requête : sans marquage, les e-mails repartiraient chaque matin.
+it("marque plus de 100 rappels le même matin, e-mails activés ou non", async () => {
+	const comptes = ["masse-a@exemple.test", "masse-b@exemple.test"];
+	for (const email of comptes) {
+		const cookie = await connecter(email);
+		if (email === comptes[1])
+			await api(cookie, "/reglages", {
+				method: "PUT",
+				...json({ delaiRelance: 7, delaiSansReponse: 21, emailsRappel: false }),
+			});
+		await env.DB.prepare(
+			`with recursive n(i) as (select 1 union all select i + 1 from n where i < 120)
+			insert into reminder (id, user_id, type, titre, date, created_at, updated_at)
+			select user.id || i, user.id, 'tache', 'Masse', '2027-04-01', 0, 0 from n, user where email = ?`,
+		)
+			.bind(email)
+			.run();
+	}
+	const envois: string[] = [];
+	vi.spyOn(globalThis, "fetch").mockImplementation(async (_url, init) => {
+		envois.push(JSON.parse(String(init?.body)).to[0].email);
+		return Response.json({}, { status: 201 });
+	});
+	await envoyerRappels(env, "2027-04-01");
+	await envoyerRappels(env, "2027-04-01");
+	expect(envois.filter((e) => comptes.includes(e))).toEqual([comptes[0]]);
+	const restants = await env.DB.prepare(
+		"select count(*) as n from reminder where titre = 'Masse' and email_envoye = 0",
+	).first<{ n: number }>();
+	expect(restants?.n).toBe(0);
+});
+
 it("n'envoie qu'à 7 h heure de Paris, été comme hiver", () => {
 	expect(doitEnvoyer(new Date("2026-12-15T06:00:00Z"))).toBe(true);
 	expect(doitEnvoyer(new Date("2026-12-15T05:00:00Z"))).toBe(false);
