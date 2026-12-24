@@ -28,11 +28,10 @@ import {
 	type Statut,
 	statuts,
 } from "../shared/schemas";
-import { api, json } from "./api";
+import { api, json, useRessource } from "./api";
 import { PreparerEnvoi } from "./envoi";
 import { BrouillonsIa } from "./ia";
 import { RappelsCandidature } from "./rappels";
-import { useRessource } from "./repertoire";
 import {
 	alerte,
 	BadgeStatut,

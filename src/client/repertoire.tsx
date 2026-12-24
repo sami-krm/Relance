@@ -1,4 +1,3 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type FormEvent, useId, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
@@ -7,7 +6,7 @@ import {
 	type Offre,
 	typesContrat,
 } from "../shared/schemas";
-import { api, json } from "./api";
+import { useRessource } from "./api";
 import { CandidaturesEntreprise } from "./candidatures";
 import { EstimationCorrespondance } from "./correspondance";
 import {
@@ -203,24 +202,6 @@ function Formulaire({
 			)}
 		</form>
 	);
-}
-
-export function useRessource<T>(chemin: string) {
-	const qc = useQueryClient();
-	const liste = useQuery({
-		queryKey: [chemin],
-		queryFn: () => api<T[]>(chemin),
-	});
-	// Supprimer une entreprise retire aussi ses contacts et offres : on recharge tout.
-	const rafraichir = () => qc.invalidateQueries();
-	return {
-		liste,
-		creer: (v: unknown) => api(chemin, json("POST", v)).then(rafraichir),
-		modifier: (id: string, v: unknown) =>
-			api(`${chemin}/${id}`, json("PATCH", v)).then(rafraichir),
-		supprimer: (id: string) =>
-			api(`${chemin}/${id}`, { method: "DELETE" }).then(rafraichir),
-	};
 }
 
 function Ajout({

@@ -9,11 +9,10 @@ import {
 	type TypeRappel,
 	typesRappel,
 } from "../shared/schemas";
-import { api, json } from "./api";
+import { api, json, useRessource } from "./api";
 import { Calendrier } from "./calendrier";
 import { MesDonnees } from "./compte";
 import { AccordIa } from "./ia";
-import { useRessource } from "./repertoire";
 import {
 	alerte,
 	bouton,

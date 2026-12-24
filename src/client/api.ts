@@ -1,3 +1,5 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+
 export async function api<T = unknown>(
 	chemin: string,
 	init?: RequestInit,
@@ -20,3 +22,21 @@ export const json = (method: string, corps: unknown): RequestInit => ({
 	headers: { "content-type": "application/json" },
 	body: JSON.stringify(corps),
 });
+
+export function useRessource<T>(chemin: string) {
+	const qc = useQueryClient();
+	const liste = useQuery({
+		queryKey: [chemin],
+		queryFn: () => api<T[]>(chemin),
+	});
+	// Supprimer une entreprise retire aussi ses contacts et offres : on recharge tout.
+	const rafraichir = () => qc.invalidateQueries();
+	return {
+		liste,
+		creer: (v: unknown) => api(chemin, json("POST", v)).then(rafraichir),
+		modifier: (id: string, v: unknown) =>
+			api(`${chemin}/${id}`, json("PATCH", v)).then(rafraichir),
+		supprimer: (id: string) =>
+			api(`${chemin}/${id}`, { method: "DELETE" }).then(rafraichir),
+	};
+}

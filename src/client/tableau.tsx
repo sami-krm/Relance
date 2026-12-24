@@ -6,7 +6,7 @@ import {
 	typesRappel,
 } from "../shared/schemas";
 import { statistiques } from "../shared/statistiques";
-import { useRessource } from "./repertoire";
+import { useRessource } from "./api";
 import {
 	alerte,
 	Badge,

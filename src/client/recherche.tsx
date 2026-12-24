@@ -14,9 +14,8 @@ import {
 	type ResultatRecherche,
 	SOURCE_LIEN,
 } from "../shared/schemas";
-import { api, json } from "./api";
+import { api, json, useRessource } from "./api";
 import { EstimationCorrespondance } from "./correspondance";
-import { useRessource } from "./repertoire";
 import {
 	alerte,
 	Badge,
