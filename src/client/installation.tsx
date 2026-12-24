@@ -86,7 +86,7 @@ export function InviteInstallation() {
 	return (
 		<section
 			aria-labelledby="titre-installation"
-			className="fixed inset-x-4 bottom-4 z-40 flex flex-col gap-3 rounded-2xl border border-zinc-950/[0.08] bg-white/90 p-4 shadow-lg backdrop-blur-xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96 dark:border-white/[0.08] dark:bg-[rgba(15,15,15,0.9)]"
+			className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-lg sm:inset-x-auto sm:right-6 sm:w-96 lg:bottom-6 dark:border-zinc-700 dark:bg-zinc-900"
 		>
 			<div className="flex items-start gap-3">
 				<img

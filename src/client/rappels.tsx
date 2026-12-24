@@ -4,19 +4,23 @@ import { Link } from "react-router";
 import {
 	ajouterJours,
 	type Candidature,
+	type Entreprise,
 	type Rappel,
 	type Reglages,
 	type TypeRappel,
 	typesRappel,
 } from "../shared/schemas";
+import { joursSansReponse } from "../shared/statistiques";
 import { api, json, useRessource } from "./api";
 import { Calendrier } from "./calendrier";
 import { MesDonnees } from "./compte";
 import { AccordIa } from "./ia";
 import {
 	alerte,
+	Badge,
 	bouton,
 	boutonSecondaire,
+	boutonTexte,
 	Chargement,
 	carte,
 	champ,
@@ -27,15 +31,26 @@ import {
 } from "./ui";
 
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE");
-const dateFr = (iso: string) =>
-	new Date(`${iso}T00:00`).toLocaleDateString("fr-FR", {
-		weekday: "short",
-		day: "numeric",
-		month: "short",
-	});
+const enDate = (iso: string, format: Intl.DateTimeFormatOptions) =>
+	new Date(`${iso}T00:00`).toLocaleDateString("fr-FR", format);
 
-const quand = (r: Rappel) =>
-	`${dateFr(r.date)}${r.heure ? ` à ${r.heure.replace(":", " h ")}` : ""}`;
+// Le jour et le mois sont déjà dans la marge : ici, ce que ça veut dire pour aujourd'hui.
+function quand(r: Rappel) {
+	const ecart = (Date.parse(r.date) - Date.parse(aujourdhui())) / 86_400_000;
+	const jour =
+		ecart === 0
+			? "aujourd'hui"
+			: ecart === 1
+				? "demain"
+				: ecart < 0 && r.statut === "a_faire"
+					? `en retard de ${-ecart} jour${ecart < -1 ? "s" : ""}`
+					: enDate(r.date, { weekday: "long" });
+	return `${jour}${r.heure ? ` à ${r.heure.replace(":", "\u00a0h\u00a0")}` : ""}`;
+}
+
+// La page de cahier : dates à gauche de la marge rouge, choses à faire à droite.
+const ligneCahier = "grid grid-cols-[3.75rem_minmax(0,1fr)]";
+const marge = "border-r-2 border-marge/40 dark:border-marge-clair/40";
 
 // Un lieu peut être une adresse ou un lien de visio ; seul un vrai lien web est cliquable.
 function Lieu({ lieu }: { lieu: string }) {
@@ -100,11 +115,15 @@ function ElementRappel({
 	r,
 	candidature,
 	onErreur,
+	bref = false,
 }: {
 	r: Rappel;
 	candidature?: Candidature;
 	onErreur: (m: string) => void;
+	// Sur la page Aujourd'hui : l'essentiel, sans modification ni suppression.
+	bref?: boolean;
 }) {
+	const entreprises = useRessource<Entreprise>("/entreprises").liste.data;
 	const { modifier, supprimer } = useRessource<Rappel>("/rappels");
 	const [date, setDate] = useState("");
 	const [details, setDetails] = useState({ heure: r.heure, lieu: r.lieu });
@@ -122,138 +141,159 @@ function ElementRappel({
 	const enRetard = !fait && r.date < aujourdhui();
 
 	return (
-		<li className="flex flex-wrap items-start gap-3 py-3 sm:flex-nowrap">
-			<button
-				type="button"
-				aria-pressed={fait}
-				onClick={() =>
-					agir(modifier(r.id, { statut: fait ? "a_faire" : "fait" }))
-				}
-				className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-md border text-xs font-bold transition-colors ${
-					fait
-						? "border-accent-600 bg-accent-600 text-white dark:border-accent-400 dark:bg-accent-400 dark:text-accent-950"
-						: "border-zinc-400 hover:border-accent-500 dark:border-zinc-600"
+		<li
+			className={`${ligneCahier} border-t border-zinc-100 dark:border-zinc-800`}
+		>
+			<time
+				dateTime={r.date}
+				className={`flex flex-col items-end gap-1 py-3 pr-3 leading-none ${marge} ${
+					enRetard ? "text-marge dark:text-marge-clair" : fait ? discret : ""
 				}`}
 			>
-				<span aria-hidden="true">{fait ? "✓" : ""}</span>
-				<span className="sr-only">
-					{fait ? "Remettre à faire" : "Marquer comme fait"} : {r.titre}
+				<span className="font-titre text-xl leading-none font-bold tabular-nums">
+					{enDate(r.date, { day: "numeric" })}
 				</span>
-			</button>
-			<div className="flex min-w-0 grow basis-[calc(100%-2rem)] flex-col gap-0.5 sm:basis-0">
-				<span
-					className={`font-medium ${fait ? `line-through ${discret}` : ""}`}
-				>
-					{r.titre}
-				</span>
-				<span className={`text-sm ${discret}`}>
-					{typesRappel[r.type]} ·{" "}
-					<span
-						className={
-							enRetard ? "font-medium text-rose-700 dark:text-rose-300" : ""
-						}
-					>
-						{enRetard ? "en retard, " : ""}
-						{quand(r)}
-					</span>
-				</span>
-				{r.lieu && <Lieu lieu={r.lieu} />}
-				{candidature && (
-					<Link
-						to={`/candidatures/${candidature.id}`}
-						className={`text-sm ${lien}`}
-					>
-						{candidature.poste}
-					</Link>
-				)}
-				{!fait && r.type === "entretien" && (
-					<details className="mt-1">
-						<summary className={`cursor-pointer text-sm ${discret}`}>
-							Heure et lieu<span className="sr-only"> : {r.titre}</span>
-						</summary>
-						<form
-							className="mt-2 flex flex-col gap-2 text-sm"
-							onSubmit={(e) => {
-								e.preventDefault();
-								agir(modifier(r.id, details).then(() => setEnregistre(true)));
-							}}
-						>
-							<ChampsEntretien
-								{...details}
-								onChange={(v) => {
-									setDetails(v);
-									setEnregistre(false);
-								}}
-							/>
-							<button
-								type="submit"
-								className={`${boutonSecondaire} self-start`}
-							>
-								Enregistrer
-							</button>
-							{enregistre && <p role="status">Heure et lieu enregistrés.</p>}
-						</form>
-					</details>
-				)}
-			</div>
-			<div className="ml-auto flex shrink-0 items-center gap-1">
-				{!fait && (
-					<details className="relative">
-						<summary className={`${boutonSecondaire} list-none`}>
-							Reporter<span className="sr-only"> : {r.titre}</span>
-						</summary>
-						<div className="absolute right-0 z-20 mt-1 flex w-64 flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
-							<div className="flex gap-2">
-								<button
-									type="button"
-									className={`${boutonSecondaire} grow`}
-									onClick={() => reporter(3)}
-								>
-									+3 jours
-								</button>
-								<button
-									type="button"
-									className={`${boutonSecondaire} grow`}
-									onClick={() => reporter(7)}
-								>
-									+1 semaine
-								</button>
-							</div>
-							<label htmlFor={id} className={`text-sm ${discret}`}>
-								Ou à une date précise
-							</label>
-							<div className="flex gap-2">
-								<input
-									id={id}
-									type="date"
-									value={date}
-									onChange={(e) => setDate(e.target.value)}
-									className={`${champ} min-w-0 grow py-1 text-sm`}
-								/>
-								<button
-									type="button"
-									className={boutonSecondaire}
-									disabled={!date}
-									onClick={() =>
-										agir(modifier(r.id, { date }).then(() => setDate("")))
-									}
-								>
-									OK
-								</button>
-							</div>
-						</div>
-					</details>
-				)}
+				<span className="text-xs">{enDate(r.date, { month: "short" })}</span>
+			</time>
+			<div className="flex items-start gap-3 py-3 pl-3 max-sm:flex-wrap">
 				<button
 					type="button"
-					className={`rounded-lg px-2 py-1.5 text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800 ${discret}`}
+					aria-pressed={fait}
 					onClick={() =>
-						window.confirm(`Supprimer le rappel « ${r.titre} » ?`) &&
-						agir(supprimer(r.id))
+						agir(modifier(r.id, { statut: fait ? "a_faire" : "fait" }))
 					}
+					className={`flex size-6 shrink-0 items-center justify-center rounded-md border-2 text-xs font-bold transition-colors ${
+						fait
+							? "border-accent-600 bg-accent-600 text-white dark:border-accent-400 dark:bg-accent-400 dark:text-accent-950"
+							: "border-zinc-400 hover:border-accent-500 dark:border-zinc-600"
+					}`}
 				>
-					Supprimer<span className="sr-only"> : {r.titre}</span>
+					<span aria-hidden="true">{fait ? "✓" : ""}</span>
+					<span className="sr-only">
+						{fait ? "Remettre à faire" : "Marquer comme fait"} : {r.titre}
+					</span>
 				</button>
+				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+					<span
+						className={`font-medium ${fait ? `line-through ${discret}` : ""}`}
+					>
+						{r.titre}
+					</span>
+					<span className={`text-sm ${discret}`}>
+						{typesRappel[r.type]} ·{" "}
+						<span
+							className={
+								enRetard ? "font-medium text-marge dark:text-marge-clair" : ""
+							}
+						>
+							{quand(r)}
+						</span>
+					</span>
+					{r.lieu && <Lieu lieu={r.lieu} />}
+					{candidature && (
+						<Link
+							to={`/candidatures/${candidature.id}`}
+							className={`text-sm ${lien}`}
+						>
+							{entreprises?.find((e) => e.id === candidature.entrepriseId)
+								?.nom ?? candidature.poste}
+						</Link>
+					)}
+					{!bref && !fait && r.type === "entretien" && (
+						<details className="mt-1">
+							<summary className={`cursor-pointer text-sm ${discret}`}>
+								Heure et lieu<span className="sr-only"> : {r.titre}</span>
+							</summary>
+							<form
+								className="mt-2 flex flex-col gap-2 text-sm"
+								onSubmit={(e) => {
+									e.preventDefault();
+									agir(modifier(r.id, details).then(() => setEnregistre(true)));
+								}}
+							>
+								<ChampsEntretien
+									{...details}
+									onChange={(v) => {
+										setDetails(v);
+										setEnregistre(false);
+									}}
+								/>
+								<button
+									type="submit"
+									className={`${boutonSecondaire} self-start`}
+								>
+									Enregistrer
+								</button>
+								{enregistre && <p role="status">Heure et lieu enregistrés.</p>}
+							</form>
+						</details>
+					)}
+				</div>
+				<div
+					className={`flex shrink-0 items-center max-sm:-ml-2 ${bref ? "" : "max-sm:w-full max-sm:pl-9"}`}
+				>
+					{!fait && (
+						<details className="relative">
+							<summary className={`${boutonTexte} list-none`}>
+								Reporter<span className="sr-only"> : {r.titre}</span>
+							</summary>
+							<div
+								className={`absolute z-20 mt-1 flex w-64 ${bref ? "right-0" : "right-0 max-sm:right-auto max-sm:left-0"} flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-3 shadow-lg dark:border-zinc-700 dark:bg-zinc-900`}
+							>
+								<div className="flex gap-2">
+									<button
+										type="button"
+										className={`${boutonSecondaire} grow`}
+										onClick={() => reporter(3)}
+									>
+										+3 jours
+									</button>
+									<button
+										type="button"
+										className={`${boutonSecondaire} grow`}
+										onClick={() => reporter(7)}
+									>
+										+1 semaine
+									</button>
+								</div>
+								<label htmlFor={id} className={`text-sm ${discret}`}>
+									Ou à une date précise
+								</label>
+								<div className="flex gap-2">
+									<input
+										id={id}
+										type="date"
+										value={date}
+										onChange={(e) => setDate(e.target.value)}
+										className={`${champ} min-w-0 grow py-1 text-sm`}
+									/>
+									<button
+										type="button"
+										className={boutonSecondaire}
+										disabled={!date}
+										onClick={() =>
+											agir(modifier(r.id, { date }).then(() => setDate("")))
+										}
+									>
+										OK
+									</button>
+								</div>
+							</div>
+						</details>
+					)}
+					{!bref && (
+						<button
+							type="button"
+							className={boutonTexte}
+							onClick={() =>
+								window.confirm(`Supprimer le rappel « ${r.titre} » ?`) &&
+								agir(supprimer(r.id))
+							}
+						>
+							Supprimer<span className="sr-only"> : {r.titre}</span>
+						</button>
+					)}
+				</div>
 			</div>
 		</li>
 	);
@@ -370,34 +410,135 @@ function NouveauRappel({
 	);
 }
 
-function Section({
-	titre,
-	rappels,
+export function Agenda({
+	groupes,
 	candidatures,
 	onErreur,
+	bref,
 }: {
-	titre: string;
-	rappels: Rappel[];
+	groupes: [string, Rappel[]][];
 	candidatures: Candidature[];
 	onErreur: (m: string) => void;
+	bref?: boolean;
 }) {
-	if (!rappels.length) return null;
+	const pleins = groupes.filter(([, rappels]) => rappels.length);
+	if (!pleins.length) return null;
+	return (
+		<div className="rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+			{pleins.map(([titre, rappels]) => (
+				<section key={titre}>
+					<div className={ligneCahier}>
+						<span aria-hidden="true" className={marge} />
+						<h2 className="flex items-baseline gap-2 px-3 pt-5 pb-2">
+							{titre}
+							<span className={`text-sm font-normal tabular-nums ${discret}`}>
+								{rappels.length}
+							</span>
+						</h2>
+					</div>
+					<ul>
+						{rappels.map((r) => (
+							<ElementRappel
+								key={r.id}
+								r={r}
+								candidature={candidatures.find((c) => c.id === r.candidatureId)}
+								onErreur={onErreur}
+								bref={bref}
+							/>
+						))}
+					</ul>
+				</section>
+			))}
+		</div>
+	);
+}
+
+// Le compteur de silence : discret au début, orange quand il est temps de relancer, rouge au-delà du délai choisi.
+export function Silence({ c }: { c: Candidature }) {
+	const reglages = useReglages().data;
+	const jours = joursSansReponse(c, aujourdhui());
+	if (jours === null || !reglages) return null;
+	return (
+		<Badge
+			taille="sm"
+			icone="aucune"
+			ton={
+				jours >= reglages.delaiSansReponse
+					? "erreur"
+					: jours >= reglages.delaiRelance
+						? "attention"
+						: "neutre"
+			}
+		>
+			{jours === 0 ? "Envoyée aujourd'hui" : `${jours} j sans réponse`}
+		</Badge>
+	);
+}
+
+// Candidatures restées trop longtemps sans réponse, sauf si une relance est déjà prévue.
+export function SansReponse({ onErreur }: { onErreur: (m: string) => void }) {
+	const candidatures = useRessource<Candidature>("/candidatures");
+	const rappels = useRessource<Rappel>("/rappels");
+	const entreprises = useRessource<Entreprise>("/entreprises").liste.data;
+	const reglages = useReglages().data;
+	if (!reglages || !rappels.liste.data) return null;
+	const prevues = new Set(
+		rappels.liste.data
+			.filter((r) => r.statut === "a_faire")
+			.map((r) => r.candidatureId),
+	);
+	const liste = (candidatures.liste.data ?? []).filter(
+		(c) =>
+			(joursSansReponse(c, aujourdhui()) ?? -1) >= reglages.delaiSansReponse &&
+			!prevues.has(c.id),
+	);
+	if (!liste.length) return null;
+	const agir = (p: Promise<unknown>) => p.catch((e) => onErreur(e.message));
 	return (
 		<section className={carte}>
-			<h2 className="flex items-baseline gap-2">
-				{titre}
-				<span className={`text-sm font-normal tabular-nums ${discret}`}>
-					{rappels.length}
-				</span>
-			</h2>
+			<h2>Silence depuis plus de {reglages.delaiSansReponse} jours</h2>
 			<ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-				{rappels.map((r) => (
-					<ElementRappel
-						key={r.id}
-						r={r}
-						candidature={candidatures.find((c) => c.id === r.candidatureId)}
-						onErreur={onErreur}
-					/>
+				{liste.map((c) => (
+					<li key={c.id} className="flex flex-wrap items-center gap-3 py-3">
+						<span className="flex min-w-0 grow basis-48 flex-col items-start gap-1">
+							<Link to={`/candidatures/${c.id}`} className={lien}>
+								{c.poste}
+							</Link>
+							<span className="flex flex-wrap items-center gap-2 text-sm">
+								{entreprises?.find((e) => e.id === c.entrepriseId)?.nom}
+								<Silence c={c} />
+							</span>
+						</span>
+						<span className="flex flex-wrap gap-2">
+							<button
+								type="button"
+								className={boutonSecondaire}
+								onClick={() =>
+									agir(
+										rappels.creer({
+											type: "relance",
+											titre: `Relancer « ${c.poste} »`,
+											date: aujourdhui(),
+											candidatureId: c.id,
+										}),
+									)
+								}
+							>
+								Relancer aujourd'hui
+								<span className="sr-only"> : {c.poste}</span>
+							</button>
+							<button
+								type="button"
+								className={boutonTexte}
+								onClick={() =>
+									window.confirm(`Passer « ${c.poste} » à « Abandonnée » ?`) &&
+									agir(candidatures.modifier(c.id, { statut: "abandonnee" }))
+								}
+							>
+								Abandonner<span className="sr-only"> : {c.poste}</span>
+							</button>
+						</span>
+					</li>
 				))}
 			</ul>
 		</section>
@@ -406,20 +547,12 @@ function Section({
 
 export function PageRappels() {
 	const rappels = useRessource<Rappel>("/rappels").liste.data;
-	const candidatures = useRessource<Candidature>("/candidatures");
+	const liste = useRessource<Candidature>("/candidatures").liste.data;
 	const reglages = useReglages().data;
-	const qc = useQueryClient();
 	const [erreur, setErreur] = useState("");
-	if (!rappels || !candidatures.liste.data || !reglages) return <Chargement />;
-	const liste = candidatures.liste.data;
+	if (!rappels || !liste || !reglages) return <Chargement />;
 	const auj = aujourdhui();
 	const aFaire = rappels.filter((r) => r.statut === "a_faire");
-	const limite = ajouterJours(auj, -reglages.delaiSansReponse);
-	const sansReponse = liste.filter(
-		(c) => c.statut === "envoyee" && c.dateEnvoi && c.dateEnvoi <= limite,
-	);
-	const agir = (p: Promise<unknown>) => p.catch((e) => setErreur(e.message));
-
 	return (
 		<>
 			<EnTete
@@ -449,124 +582,59 @@ export function PageRappels() {
 					{erreur}
 				</p>
 			)}
-			<details className={carte}>
-				<summary className="font-semibold">Ajouter un rappel</summary>
-				<div className="mt-3">
-					<NouveauRappel candidatures={liste} />
-				</div>
-			</details>
-			<details className={carte}>
-				<summary className="font-semibold">Vue calendrier</summary>
-				<div className="mt-4">
-					<Calendrier rappels={rappels} aujourdhui={auj} />
-				</div>
-			</details>
-			<AbonnementAgenda />
-
-			{sansReponse.length > 0 && (
-				<section className={`${carte} border-amber-200 dark:border-amber-900`}>
-					<h2>Sans réponse depuis plus de {reglages.delaiSansReponse} jours</h2>
-					<p className={`text-sm ${discret}`}>
-						Relancer ou abandonner : à vous de décider.
-					</p>
-					<ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-						{sansReponse.map((c) => (
-							<li key={c.id} className="flex flex-col gap-2 py-3">
-								<Link
-									to={`/candidatures/${c.id}`}
-									className="font-medium underline"
-								>
-									{c.poste}
-								</Link>
-								<span className={`text-sm ${discret}`}>
-									Envoyée le{" "}
-									{new Date(`${c.dateEnvoi}T00:00`).toLocaleDateString("fr-FR")}
-								</span>
-								<span className="flex flex-wrap gap-2">
-									<button
-										type="button"
-										className={boutonSecondaire}
-										onClick={() =>
-											agir(
-												api(
-													"/rappels",
-													json("POST", {
-														type: "relance",
-														titre: `Relancer « ${c.poste} »`,
-														date: auj,
-														candidatureId: c.id,
-													}),
-												).then(() => qc.invalidateQueries()),
-											)
-										}
-									>
-										Programmer une relance aujourd'hui
-										<span className="sr-only"> : {c.poste}</span>
-									</button>
-									<button
-										type="button"
-										className={boutonSecondaire}
-										onClick={() =>
-											window.confirm(
-												`Passer « ${c.poste} » à « Abandonnée » ?`,
-											) &&
-											agir(
-												candidatures.modifier(c.id, { statut: "abandonnee" }),
-											)
-										}
-									>
-										Abandonner<span className="sr-only"> : {c.poste}</span>
-									</button>
-								</span>
-							</li>
-						))}
-					</ul>
-				</section>
-			)}
-
-			<Section
-				titre="En retard"
-				rappels={aFaire.filter((r) => r.date < auj)}
-				candidatures={liste}
-				onErreur={setErreur}
-			/>
-			<Section
-				titre="Aujourd'hui"
-				rappels={aFaire.filter((r) => r.date === auj)}
-				candidatures={liste}
-				onErreur={setErreur}
-			/>
-			<Section
-				titre="À venir"
-				rappels={aFaire.filter((r) => r.date > auj)}
-				candidatures={liste}
-				onErreur={setErreur}
-			/>
-			{aFaire.length === 0 && (
-				<EtatVide titre="Aucun rappel à faire">
-					Les relances sont proposées automatiquement une semaine après chaque
-					envoi. Ajoutez un rappel pour un entretien ou une date limite.
-				</EtatVide>
-			)}
-			{rappels.some((r) => r.statut === "fait") && (
-				<details>
-					<summary className="cursor-pointer font-semibold">
-						Rappels faits
-					</summary>
-					<ul className="mt-2 flex flex-col gap-2">
-						{rappels
-							.filter((r) => r.statut === "fait")
-							.map((r) => (
-								<ElementRappel
-									key={r.id}
-									r={r}
-									candidature={liste.find((c) => c.id === r.candidatureId)}
-									onErreur={setErreur}
-								/>
-							))}
-					</ul>
+			<div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-6">
+				<details className={`${carte} xl:col-start-2`}>
+					<summary className="font-semibold">Ajouter un rappel</summary>
+					<div className="mt-3">
+						<NouveauRappel candidatures={liste} />
+					</div>
 				</details>
-			)}
+				<div className="flex min-w-0 flex-col gap-4 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+					<Agenda
+						groupes={[
+							["En retard", aFaire.filter((r) => r.date < auj)],
+							["Aujourd'hui", aFaire.filter((r) => r.date === auj)],
+							["À venir", aFaire.filter((r) => r.date > auj)],
+						]}
+						candidatures={liste}
+						onErreur={setErreur}
+					/>
+					{aFaire.length === 0 && (
+						<EtatVide titre="Aucun rappel à faire">
+							Les relances sont proposées automatiquement une semaine après
+							chaque envoi. Ajoutez un rappel pour un entretien ou une date
+							limite.
+						</EtatVide>
+					)}
+					<SansReponse onErreur={setErreur} />
+					<details className={carte}>
+						<summary className="font-semibold">Vue calendrier</summary>
+						<div className="mt-4">
+							<Calendrier rappels={rappels} aujourdhui={auj} />
+						</div>
+					</details>
+					{rappels.some((r) => r.statut === "fait") && (
+						<details className={carte}>
+							<summary className="font-semibold">Rappels faits</summary>
+							<ul className="mt-2">
+								{rappels
+									.filter((r) => r.statut === "fait")
+									.map((r) => (
+										<ElementRappel
+											key={r.id}
+											r={r}
+											candidature={liste.find((c) => c.id === r.candidatureId)}
+											onErreur={setErreur}
+										/>
+									))}
+							</ul>
+						</details>
+					)}
+				</div>
+				<div className="xl:col-start-2 xl:row-start-2">
+					<AbonnementAgenda />
+				</div>
+			</div>
 		</>
 	);
 }
@@ -706,7 +774,7 @@ export function RappelsCandidature({
 					Aucun rappel pour cette candidature.
 				</p>
 			) : (
-				<ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+				<ul className="[&>li:first-child]:border-t-0">
 					{siens.map((r) => (
 						<ElementRappel key={r.id} r={r} onErreur={setErreur} />
 					))}
@@ -755,10 +823,10 @@ function FormulaireReglages({ initial }: { initial: Reglages }) {
 
 	return (
 		<>
-			<h1 className="text-2xl font-semibold tracking-tight">Paramètres</h1>
+			<EnTete titre="Paramètres" />
 			<form onSubmit={envoyer} className="flex flex-col gap-4">
-				<fieldset className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-					<legend className="px-1 font-semibold">Rappels</legend>
+				<fieldset className={`${carte} gap-3`}>
+					<legend className="px-1 font-titre text-lg font-bold">Rappels</legend>
 					<label htmlFor={`${id}-relance`} className="font-medium">
 						Relance proposée combien de jours après l'envoi
 					</label>

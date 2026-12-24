@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import type { Statut } from "../src/shared/schemas";
-import { parOrigine, statistiques } from "../src/shared/statistiques";
+import {
+	joursSansReponse,
+	parOrigine,
+	statistiques,
+} from "../src/shared/statistiques";
 
 // Jeudi 26 novembre 2026 : la semaine commence le lundi 23.
 const aujourdhui = "2026-11-26";
@@ -34,6 +38,17 @@ it("calcule les chiffres du tableau de bord", () => {
 		tauxReponse: 50,
 	});
 	expect(s.parStatut.find((p) => p.statut === "brouillon")?.nombre).toBe(2);
+});
+
+it("compte les jours sans réponse des seules candidatures en attente", () => {
+	const jours = (statut: Statut, dateEnvoi: string) =>
+		joursSansReponse({ statut, dateEnvoi }, aujourdhui);
+	// Le passage à l'heure d'hiver (25 octobre) ne décale pas le compte.
+	expect(jours("envoyee", "2026-10-20")).toBe(37);
+	expect(jours("envoyee", aujourdhui)).toBe(0);
+	expect(jours("envoyee", "2026-11-30")).toBeNull();
+	expect(jours("envoyee", "")).toBeNull();
+	expect(jours("refusee", "2026-10-20")).toBeNull();
 });
 
 it("ne donne pas de taux de réponse sans candidature envoyée", () => {

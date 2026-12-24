@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/apercu.png" alt="Tableau de bord de Relance : relances en retard et brouillons à envoyer, entretiens à venir, candidatures en cours et taux de réponse" width="100%">
+  <img src="docs/apercu.png" alt="Page « Aujourd'hui » de Relance avec des données d'exemple : relance en retard, rappels du jour, entretien à venir et répartition des candidatures par statut" width="100%">
 </p>
 
 <p align="center">
@@ -104,8 +104,9 @@ https://github.com/user-attachments/assets/2d73bbf6-fbca-4c0e-94d2-b2c958d8d79b
 - Sur chaque offre, une **estimation expliquée** : métier et mots-clés, compétences, formation, lieu et mode de travail, contrat et dates.
 - Chaque critère dit ce qui augmente ou diminue la correspondance. C'est une aide au tri, jamais une garantie ; aucun calcul par IA.
 
-### 📊 Tableau de bord et données
-- Candidatures en cours, envoyées dans la semaine et le mois, entretiens à venir, rappels, réponses et **taux de réponse**, répartition par statut.
+### 📊 « Aujourd'hui » et données
+- Rappels en retard, du jour et à venir **à cocher sur place**, candidatures à envoyer, et **silences de plus de 21 jours** à relancer ou à abandonner (délai réglable).
+- Répartition par statut, envois de la semaine et du mois, et **taux de réponse**.
 - **Analyse par source et par canal** : envois, réponses et entretiens obtenus, d'après l'historique.
 - **Export CSV** des candidatures, prêt pour Excel, et **import CSV** depuis un tableur, sans doublon.
 - **Suppression du compte** : données et fichiers effacés définitivement.

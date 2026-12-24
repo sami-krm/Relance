@@ -12,6 +12,7 @@ import {
 	alerte,
 	bouton,
 	boutonSecondaire,
+	carte,
 	champ,
 	discret,
 	IconeChamp,
@@ -114,8 +115,8 @@ export function PreparerEnvoi({ c }: { c: Candidature }) {
 
 	if (c.statut !== "brouillon")
 		return c.envoi ? (
-			<details className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-				<summary className="text-lg font-semibold">
+			<details className={carte}>
+				<summary className="font-titre text-lg font-bold">
 					Ce qui a été transmis le {dateFr(c.envoi.date)}
 				</summary>
 				<div className="mt-3">
@@ -182,9 +183,11 @@ export function PreparerEnvoi({ c }: { c: Candidature }) {
 		<details
 			open={ouvert}
 			onToggle={(e) => setOuvert(e.currentTarget.open)}
-			className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
+			className={carte}
 		>
-			<summary className="text-lg font-semibold">Préparer l'envoi</summary>
+			<summary className="font-titre text-lg font-bold">
+				Préparer l'envoi
+			</summary>
 			<div className="mt-3 flex flex-col gap-3">
 				{!apercu ? (
 					<>

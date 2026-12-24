@@ -30,9 +30,7 @@ export function Connexion() {
 	if (etat === "envoye") {
 		return (
 			<Page titre="Connexion">
-				<h1 className="text-2xl font-semibold tracking-tight">
-					Vérifiez vos e-mails
-				</h1>
+				<h1>Vérifiez vos e-mails</h1>
 				<p role="status">
 					Un lien de connexion a été envoyé à {email}. Il expire dans 15 minutes
 					et ne sert qu'une fois.
@@ -43,7 +41,7 @@ export function Connexion() {
 
 	return (
 		<Page titre="Connexion">
-			<h1 className="text-2xl font-semibold tracking-tight">Connexion</h1>
+			<h1>Connexion</h1>
 			<p>
 				Saisissez votre adresse e-mail : vous recevrez un lien pour vous
 				connecter, sans mot de passe.
@@ -86,9 +84,7 @@ export function LienConnexion() {
 	if (!token) {
 		return (
 			<Page titre="Connexion">
-				<h1 className="text-2xl font-semibold tracking-tight">
-					Lien incomplet
-				</h1>
+				<h1>Lien incomplet</h1>
 				<Link
 					to="/connexion"
 					className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
@@ -109,9 +105,7 @@ export function LienConnexion() {
 
 	return (
 		<Page titre="Connexion">
-			<h1 className="text-2xl font-semibold tracking-tight">
-				Connexion à Relance
-			</h1>
+			<h1>Connexion à Relance</h1>
 			<p>Ce lien ne sert qu'une fois.</p>
 			<button type="button" className={bouton} onClick={seConnecter}>
 				Me connecter
@@ -123,9 +117,7 @@ export function LienConnexion() {
 export function PageIntrouvable() {
 	return (
 		<Page titre="Page introuvable">
-			<h1 className="text-2xl font-semibold tracking-tight">
-				Page introuvable
-			</h1>
+			<h1>Page introuvable</h1>
 			<Link
 				to="/"
 				className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"

@@ -6,7 +6,14 @@ type R = { type: string; date: string; statut: string };
 const enCours: Statut[] = ["envoyee", "reponse", "entretien", "offre"];
 const avecReponse: Statut[] = ["reponse", "entretien", "offre", "refusee"];
 
-// Chiffres du tableau de bord, calculés uniquement à partir des données du compte.
+// Depuis combien de jours l'entreprise se tait ; null si la candidature n'attend pas de réponse.
+export function joursSansReponse(c: C, aujourdhui: string) {
+	if (c.statut !== "envoyee" || !c.dateEnvoi || c.dateEnvoi > aujourdhui)
+		return null;
+	return (Date.parse(aujourdhui) - Date.parse(c.dateEnvoi)) / 86_400_000;
+}
+
+// Chiffres de la page « Aujourd'hui », calculés uniquement à partir des données du compte.
 export function statistiques(
 	candidatures: C[],
 	rappels: R[],

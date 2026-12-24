@@ -13,8 +13,10 @@ import {
 	bouton,
 	boutonSecondaire,
 	Chargement,
+	carte,
 	champ,
 	discret,
+	lien,
 } from "./ui";
 
 const useEtatIa = () =>
@@ -41,10 +43,7 @@ function Donnees({ d }: { d: DonneesIa }) {
 			<p>
 				<strong>Votre profil</strong> (seulement les champs que vous avez
 				autorisés au partage, modifiables dans votre{" "}
-				<Link
-					to="/profil"
-					className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-				>
+				<Link to="/profil" className={lien}>
 					profil
 				</Link>
 				) :
@@ -143,8 +142,10 @@ export function BrouillonsIa({
 		}, "Enregistré dans vos documents.");
 
 	return (
-		<details className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-			<summary className="text-lg font-semibold">Brouillons avec l'IA</summary>
+		<details className={carte}>
+			<summary className="font-titre text-lg font-bold">
+				Brouillons avec l'IA
+			</summary>
 			<div className="mt-3 flex flex-col gap-3">
 				{!etat.data || !donnees.data ? (
 					etat.isError || donnees.isError ? (
@@ -163,10 +164,7 @@ export function BrouillonsIa({
 						<p className="text-sm">
 							Votre accord vaut pour toutes vos candidatures. Vous pouvez le
 							retirer à tout moment dans les{" "}
-							<Link
-								to="/parametres"
-								className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-							>
+							<Link to="/parametres" className={lien}>
 								paramètres
 							</Link>
 							.
@@ -316,7 +314,7 @@ export function AccordIa() {
 	if (!etat.data) return null;
 	return (
 		<section className="flex flex-col gap-2">
-			<h2 className="text-xl font-semibold">Brouillons avec l'IA</h2>
+			<h2>Brouillons avec l'IA</h2>
 			{etat.data.accord ? (
 				<>
 					<p>

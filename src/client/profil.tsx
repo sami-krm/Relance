@@ -108,12 +108,14 @@ function FormulaireProfil({
 			{sectionsProfil.map((section, i) => (
 				<fieldset
 					key={section.titre}
-					className="flex flex-col gap-5 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
+					className="grid items-start gap-x-5 gap-y-5 rounded-xl border border-zinc-200 bg-white p-4 sm:grid-cols-2 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900"
 				>
-					<legend className="px-1 font-semibold">{section.titre}</legend>
+					<legend className="px-1 font-titre text-lg font-bold">
+						{section.titre}
+					</legend>
 					{i === 0 && (
-						<div className="flex flex-col gap-1">
-							<p className="font-medium">Adresse e-mail</p>
+						<div className="flex flex-col gap-1 sm:col-span-2">
+							<p className="text-sm font-medium">Adresse e-mail</p>
 							<p>{email}</p>
 							<CasePartage
 								libelle="Adresse e-mail"
@@ -135,8 +137,11 @@ function FormulaireProfil({
 							) => setValeurs({ ...valeurs, [c.cle]: e.target.value }),
 						};
 						return (
-							<div key={c.cle} className="flex flex-col gap-1">
-								<label htmlFor={commun.id} className="font-medium">
+							<div
+								key={c.cle}
+								className={`flex min-w-0 flex-col gap-1.5 ${c.type === "long" ? "sm:col-span-2" : ""}`}
+							>
+								<label htmlFor={commun.id} className="text-sm font-medium">
 									{c.libelle}
 								</label>
 								{c.type === "long" ? (
@@ -168,20 +173,31 @@ function FormulaireProfil({
 				</fieldset>
 			))}
 
-			<button type="submit" className={bouton} disabled={enregistrer.isPending}>
-				{enregistrer.isPending ? "Enregistrement…" : "Enregistrer le profil"}
-			</button>
-			{enregistrer.isSuccess && <p role="status">Profil enregistré.</p>}
-			{enregistrer.isError && (
-				<p role="alert" className={alerte}>
-					{enregistrer.error.message}{" "}
-					{sectionsProfil
-						.flatMap((s) => s.champs)
-						.filter((c) => invalides.has(c.cle))
-						.map((c) => c.libelle)
-						.join(", ")}
-				</p>
-			)}
+			{/* Toujours à portée, sans descendre tout le formulaire. */}
+			<div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex flex-wrap items-center gap-3 border-t border-zinc-200 bg-zinc-50 px-4 py-3 sm:-mx-6 sm:px-6 lg:bottom-0 lg:mx-0 lg:px-0 dark:border-zinc-800 dark:bg-zinc-950">
+				<button
+					type="submit"
+					className={bouton}
+					disabled={enregistrer.isPending}
+				>
+					{enregistrer.isPending ? "Enregistrement…" : "Enregistrer le profil"}
+				</button>
+				{enregistrer.isSuccess && (
+					<p role="status" className="text-sm">
+						Profil enregistré.
+					</p>
+				)}
+				{enregistrer.isError && (
+					<p role="alert" className={alerte}>
+						{enregistrer.error.message}{" "}
+						{sectionsProfil
+							.flatMap((s) => s.champs)
+							.filter((c) => invalides.has(c.cle))
+							.map((c) => c.libelle)
+							.join(", ")}
+					</p>
+				)}
+			</div>
 		</form>
 	);
 }
@@ -289,7 +305,7 @@ function RemplirDepuisCv({
 							{Object.entries(suggestions).map(([cle, val]) => (
 								<label
 									key={cle}
-									className="flex items-start gap-3 rounded-xl border border-zinc-950/10 p-3 dark:border-white/10"
+									className="flex items-start gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-700"
 								>
 									<input
 										type="checkbox"

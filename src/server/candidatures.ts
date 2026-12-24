@@ -199,7 +199,7 @@ export const routesCandidatures = new Hono<Contexte>()
 				.orderBy(desc(candidature.updatedAt)),
 		),
 	)
-	// Étapes atteintes d'après l'historique, pour l'analyse du tableau de bord.
+	// Étapes atteintes d'après l'historique, pour l'analyse de la page « Aujourd'hui ».
 	.get("/etapes", async (c) => {
 		const lignes = await bd(c.env)
 			.select({

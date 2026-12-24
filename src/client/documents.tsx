@@ -4,13 +4,15 @@ import { type Document, TAILLE_MAX_CV } from "../shared/schemas";
 import { api, json } from "./api";
 import {
 	alerte,
+	Badge,
 	bouton,
 	boutonSecondaire,
+	boutonTexte,
 	Chargement,
+	carte,
 	champ,
 	discret,
 	EnTete,
-	EtatVide,
 } from "./ui";
 
 const libelles = {
@@ -79,88 +81,92 @@ export function PageDocuments() {
 				</p>
 			)}
 
-			<section aria-labelledby="titre-cv" className="flex flex-col gap-4">
-				<h2 id="titre-cv" className="text-xl font-semibold">
-					CV
-				</h2>
-				<p className={discret}>
-					PDF ou document Word (DOCX) de 5 Mo au plus. Relance conserve votre
-					fichier tel quel et ne le modifie jamais.
-				</p>
-				<ImportCv />
-				{cvs.length === 0 ? (
-					<EtatVide titre="Aucun CV pour l'instant">
-						Importez votre CV ci-dessus : il sera proposé dans vos candidatures.
-					</EtatVide>
-				) : (
-					<ul className="flex flex-col gap-2">
-						{cvs.map((cv) => (
-							<li
-								key={cv.id}
-								className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
-							>
-								<span className="font-medium">{cv.nom}</span>
-								<span className={`text-sm ${discret}`}>
-									{cv.format === "docx" ? "DOCX" : "PDF"},{" "}
-									{Math.max(1, Math.round((cv.taille ?? 0) / 1024))} Ko, importé
-									le {date(cv.createdAt)}
-								</span>
-								{cv.parDefaut && (
-									<span className="rounded bg-zinc-200 px-2 text-sm dark:bg-zinc-700">
-										Par défaut
+			<div className="grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-6">
+				<section
+					aria-labelledby="titre-cv"
+					className="flex min-w-0 flex-col gap-4"
+				>
+					<h2 id="titre-cv">CV</h2>
+					<p className={`text-sm ${discret}`}>
+						PDF ou document Word (DOCX) de 5 Mo au plus. Relance conserve votre
+						fichier tel quel, ne le modifie jamais, et le propose dans vos
+						candidatures.
+					</p>
+					{cvs.length > 0 && (
+						<ul className="flex flex-col gap-2">
+							{cvs.map((cv) => (
+								<li key={cv.id} className={carte}>
+									<span className="flex flex-wrap items-center gap-2 font-semibold">
+										{cv.nom}
+										{cv.parDefaut && (
+											<Badge ton="info" icone="coche" taille="sm">
+												Par défaut
+											</Badge>
+										)}
 									</span>
-								)}
-								<span className="ml-auto flex flex-wrap gap-2">
-									<a
-										href={`/api/documents/${cv.id}/fichier`}
-										// Un DOCX se télécharge : pas d'onglet vide.
-										{...(cv.format === "docx"
-											? { download: "" }
-											: { target: "_blank", rel: "noreferrer" })}
-										className={boutonSecondaire}
-									>
-										{cv.format === "docx" ? "Télécharger" : "Aperçu"}
-										<span className="sr-only"> {cv.nom}</span>
-									</a>
-									{!cv.parDefaut && (
+									<span className={`text-sm ${discret}`}>
+										{cv.format === "docx" ? "DOCX" : "PDF"},{" "}
+										{Math.max(1, Math.round((cv.taille ?? 0) / 1024))} Ko,
+										importé le {date(cv.createdAt)}
+									</span>
+									<span className="-mx-2 flex flex-wrap">
+										<a
+											href={`/api/documents/${cv.id}/fichier`}
+											// Un DOCX se télécharge : pas d'onglet vide.
+											{...(cv.format === "docx"
+												? { download: "" }
+												: { target: "_blank", rel: "noreferrer" })}
+											className={boutonTexte}
+										>
+											{cv.format === "docx" ? "Télécharger" : "Aperçu"}
+											<span className="sr-only"> {cv.nom}</span>
+										</a>
+										{!cv.parDefaut && (
+											<button
+												type="button"
+												className={boutonTexte}
+												onClick={() =>
+													modifier.mutate({ id: cv.id, parDefaut: true })
+												}
+											>
+												Choisir par défaut
+												<span className="sr-only"> : {cv.nom}</span>
+											</button>
+										)}
 										<button
 											type="button"
-											className={boutonSecondaire}
-											onClick={() =>
-												modifier.mutate({ id: cv.id, parDefaut: true })
-											}
+											className={boutonTexte}
+											onClick={() => renommer(cv)}
 										>
-											Choisir par défaut
-											<span className="sr-only"> : {cv.nom}</span>
+											Renommer<span className="sr-only"> {cv.nom}</span>
 										</button>
-									)}
-									<button
-										type="button"
-										className={boutonSecondaire}
-										onClick={() => renommer(cv)}
-									>
-										Renommer<span className="sr-only"> {cv.nom}</span>
-									</button>
-									<button
-										type="button"
-										className={boutonSecondaire}
-										onClick={() => effacer(cv)}
-									>
-										Supprimer<span className="sr-only"> {cv.nom}</span>
-									</button>
-								</span>
-							</li>
-						))}
-					</ul>
-				)}
-			</section>
+										<button
+											type="button"
+											className={boutonTexte}
+											onClick={() => effacer(cv)}
+										>
+											Supprimer<span className="sr-only"> {cv.nom}</span>
+										</button>
+									</span>
+								</li>
+							))}
+						</ul>
+					)}
+					<ImportCv />
+				</section>
 
-			<section aria-labelledby="titre-textes" className="flex flex-col gap-4">
-				<h2 id="titre-textes" className="text-xl font-semibold">
-					Lettres et réponses types
-				</h2>
-				<Textes textes={textes} effacer={effacer} />
-			</section>
+				<section
+					aria-labelledby="titre-textes"
+					className="flex min-w-0 flex-col gap-4"
+				>
+					<h2 id="titre-textes">Lettres et réponses types</h2>
+					<p className={`text-sm ${discret}`}>
+						Des textes à reprendre et à adapter dans vos candidatures. Les
+						brouillons rédigés avec l'IA peuvent aussi être rangés ici.
+					</p>
+					<Textes textes={textes} effacer={effacer} />
+				</section>
+			</div>
 		</>
 	);
 }
@@ -201,9 +207,9 @@ function ImportCv() {
 	return (
 		<form
 			onSubmit={envoyer}
-			className="flex flex-col gap-3 rounded-xl border border-dashed border-zinc-300 bg-white/60 p-4 dark:border-zinc-700 dark:bg-zinc-900/40"
+			className="flex flex-col gap-3 rounded-xl border border-dashed border-zinc-300 bg-white/60 p-4 sm:p-5 dark:border-zinc-700 dark:bg-zinc-900/50"
 		>
-			<label htmlFor="nom-cv" className="font-medium">
+			<label htmlFor="nom-cv" className="text-sm font-medium">
 				Nom du CV
 			</label>
 			<input
@@ -215,7 +221,7 @@ function ImportCv() {
 				onChange={(e) => setNom(e.target.value)}
 				className={champ}
 			/>
-			<label htmlFor="fichier-cv" className="font-medium">
+			<label htmlFor="fichier-cv" className="text-sm font-medium">
 				Fichier PDF ou DOCX
 			</label>
 			<input
@@ -270,19 +276,54 @@ function Textes({
 
 	return (
 		<>
+			{textes.length > 0 && (
+				<ul className="flex flex-col gap-2">
+					{textes.map((t) => (
+						<li key={t.id} className={carte}>
+							<span className="font-semibold">{t.nom}</span>
+							<span className={`text-sm ${discret}`}>
+								{libelles[t.type]}, créé le {date(t.createdAt)}
+							</span>
+							<span className="-mx-2 flex flex-wrap">
+								<button
+									type="button"
+									className={boutonTexte}
+									onClick={() =>
+										setBrouillon({
+											id: t.id,
+											type: t.type as Brouillon["type"],
+											nom: t.nom,
+											contenu: t.contenu ?? "",
+										})
+									}
+								>
+									Modifier<span className="sr-only"> {t.nom}</span>
+								</button>
+								<button
+									type="button"
+									className={boutonTexte}
+									onClick={() => effacer(t)}
+								>
+									Supprimer<span className="sr-only"> {t.nom}</span>
+								</button>
+							</span>
+						</li>
+					))}
+				</ul>
+			)}
 			<form
 				onSubmit={(e) => {
 					e.preventDefault();
 					enregistrer.mutate(brouillon);
 				}}
-				className="flex flex-col gap-3 rounded-xl border border-dashed border-zinc-300 bg-white/60 p-4 dark:border-zinc-700 dark:bg-zinc-900/40"
+				className="flex flex-col gap-3 rounded-xl border border-dashed border-zinc-300 bg-white/60 p-4 sm:p-5 dark:border-zinc-700 dark:bg-zinc-900/50"
 			>
 				<h3 className="font-semibold">
 					{brouillon.id ? `Modifier « ${brouillon.nom} »` : "Nouveau texte"}
 				</h3>
 				{!brouillon.id && (
 					<>
-						<label htmlFor="type-texte" className="font-medium">
+						<label htmlFor="type-texte" className="text-sm font-medium">
 							Type
 						</label>
 						<select
@@ -298,7 +339,7 @@ function Textes({
 						</select>
 					</>
 				)}
-				<label htmlFor="nom-texte" className="font-medium">
+				<label htmlFor="nom-texte" className="text-sm font-medium">
 					Nom
 				</label>
 				<input
@@ -309,7 +350,7 @@ function Textes({
 					onChange={(e) => maj({ nom: e.target.value })}
 					className={champ}
 				/>
-				<label htmlFor="contenu-texte" className="font-medium">
+				<label htmlFor="contenu-texte" className="text-sm font-medium">
 					Texte
 				</label>
 				<textarea
@@ -344,50 +385,6 @@ function Textes({
 					</p>
 				)}
 			</form>
-
-			{textes.length === 0 ? (
-				<EtatVide titre="Aucune lettre ni réponse type">
-					Écrivez-en une ici, ou enregistrez un brouillon rédigé avec l'IA
-					depuis une candidature.
-				</EtatVide>
-			) : (
-				<ul className="flex flex-col gap-2">
-					{textes.map((t) => (
-						<li
-							key={t.id}
-							className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900"
-						>
-							<span className="font-medium">{t.nom}</span>
-							<span className={`text-sm ${discret}`}>
-								{libelles[t.type]}, créé le {date(t.createdAt)}
-							</span>
-							<span className="ml-auto flex gap-2">
-								<button
-									type="button"
-									className={boutonSecondaire}
-									onClick={() =>
-										setBrouillon({
-											id: t.id,
-											type: t.type as Brouillon["type"],
-											nom: t.nom,
-											contenu: t.contenu ?? "",
-										})
-									}
-								>
-									Modifier<span className="sr-only"> {t.nom}</span>
-								</button>
-								<button
-									type="button"
-									className={boutonSecondaire}
-									onClick={() => effacer(t)}
-								>
-									Supprimer<span className="sr-only"> {t.nom}</span>
-								</button>
-							</span>
-						</li>
-					))}
-				</ul>
-			)}
 		</>
 	);
 }

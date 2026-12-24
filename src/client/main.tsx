@@ -2,10 +2,12 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { createBrowserRouter, RouterProvider } from "react-router";
+import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource-variable/inter";
 import "./index.css";
 import { Accueil } from "./accueil";
-import { EspaceConnecte, PageErreur } from "./ui";
+import { EspaceConnecte } from "./espace";
+import { PageErreur } from "./ui";
 
 // Après un déploiement, un onglet resté ouvert demande des fichiers qui n'existent plus : on recharge,
 // une fois par minute au plus pour ne pas tourner en boucle.

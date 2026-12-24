@@ -1,4 +1,5 @@
 import {
+	type CollisionDetection,
 	DndContext,
 	type DragEndEvent,
 	DragOverlay,
@@ -6,6 +7,8 @@ import {
 	type KeyboardCoordinateGetter,
 	KeyboardSensor,
 	PointerSensor,
+	pointerWithin,
+	rectIntersection,
 	useDraggable,
 	useDroppable,
 	useSensor,
@@ -31,12 +34,13 @@ import {
 import { api, json, useRessource } from "./api";
 import { PreparerEnvoi } from "./envoi";
 import { BrouillonsIa } from "./ia";
-import { RappelsCandidature } from "./rappels";
+import { RappelsCandidature, Silence } from "./rappels";
 import {
 	alerte,
 	BadgeStatut,
 	bouton,
 	boutonSecondaire,
+	boutonTexte,
 	Chargement,
 	carte,
 	champ,
@@ -47,6 +51,7 @@ import {
 	EtatVide,
 	IconeChamp,
 	lien,
+	Onglets,
 	pastilleStatut,
 } from "./ui";
 
@@ -75,32 +80,75 @@ function useDonnees() {
 	return { candidatures, entreprises, nomEntreprise };
 }
 
-function ChoixStatut({
+const parcours: Statut[] = statuts.filter(
+	(s) => s !== "refusee" && s !== "abandonnee",
+);
+const closes = ["refusee", "abandonnee"] as const;
+
+// Où en est la candidature, et le geste pour la faire avancer.
+function Parcours({
 	c,
 	changer,
 }: {
 	c: Candidature;
 	changer: (id: string, statut: Statut) => void;
 }) {
-	const id = useId();
+	const rang = parcours.indexOf(c.statut);
+	const choisir = (s: Statut) => s !== c.statut && changer(c.id, s);
 	return (
-		<span className="flex flex-col gap-1">
-			<label htmlFor={id} className="text-sm">
-				Changer de statut<span className="sr-only"> : {c.poste}</span>
-			</label>
-			<select
-				id={id}
-				value={c.statut}
-				onChange={(e) => changer(c.id, e.target.value as Statut)}
-				className={`${champ} py-1 text-sm`}
-			>
-				{statuts.map((s) => (
-					<option key={s} value={s}>
-						{libellesStatut[s]}
-					</option>
+		<section aria-label="Avancement" className={`${carte} gap-4`}>
+			<ol className="grid grid-cols-5">
+				{parcours.map((s, i) => (
+					<li key={s} className="relative">
+						{i > 0 && (
+							<span
+								aria-hidden="true"
+								className={`absolute top-4 right-1/2 h-0.5 w-full ${i <= rang ? "bg-accent-700 dark:bg-accent-300" : "bg-zinc-200 dark:bg-zinc-700"}`}
+							/>
+						)}
+						<button
+							type="button"
+							aria-current={i === rang ? "step" : undefined}
+							onClick={() => choisir(s)}
+							className={`group relative z-10 flex w-full flex-col items-center gap-1.5 rounded-lg pb-1 text-center text-xs leading-tight sm:text-sm ${i === rang ? "font-semibold" : discret}`}
+						>
+							<span
+								aria-hidden="true"
+								className={`flex size-8 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors ${
+									i < rang
+										? "border-accent-700 bg-accent-700 text-white dark:border-accent-300 dark:bg-accent-300 dark:text-zinc-950"
+										: i === rang
+											? "border-accent-700 bg-white text-accent-700 ring-4 ring-accent-100 dark:border-accent-300 dark:bg-zinc-900 dark:text-accent-300 dark:ring-accent-900"
+											: "border-zinc-300 bg-white group-hover:border-accent-600 dark:border-zinc-600 dark:bg-zinc-900 dark:group-hover:border-accent-300"
+								}`}
+							>
+								{i < rang ? "✓" : i + 1}
+							</span>
+							{libellesStatut[s]}
+						</button>
+					</li>
 				))}
-			</select>
-		</span>
+			</ol>
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+				<p className="min-w-0 grow basis-64 text-sm">
+					<strong>Prochaine étape : </strong>
+					{prochaineEtape[c.statut]}
+				</p>
+				<span className="flex gap-1 max-sm:-ml-2">
+					{closes.map((s) => (
+						<button
+							key={s}
+							type="button"
+							aria-pressed={c.statut === s}
+							onClick={() => choisir(s)}
+							className={`${boutonTexte} ${c.statut === s ? "bg-zinc-200 text-zinc-950 dark:bg-zinc-700 dark:text-white" : ""}`}
+						>
+							{libellesStatut[s]}
+						</button>
+					))}
+				</span>
+			</div>
+		</section>
 	);
 }
 
@@ -140,31 +188,18 @@ export function PageCandidatures() {
 		<>
 			<EnTete
 				titre="Candidatures"
-				description="Faites glisser une carte, ou changez son statut, pour suivre chaque candidature jusqu'à la réponse."
 				actions={
-					<Link to="/candidatures/nouvelle" className={`${bouton} lg:hidden`}>
-						Nouvelle candidature
-					</Link>
+					<Onglets
+						legende="Affichage"
+						choix={[
+							["tableau", "Tableau"],
+							["liste", "Liste"],
+						]}
+						valeur={vue}
+						onChange={(v) => setParams(v === "liste" ? { vue: v } : {})}
+					/>
 				}
 			/>
-			<fieldset className="flex self-start rounded-full border border-zinc-950/10 bg-white p-1 dark:border-white/10 dark:bg-white/[0.03]">
-				<legend className="sr-only">Affichage</legend>
-				{(["tableau", "liste"] as const).map((v) => (
-					<button
-						key={v}
-						type="button"
-						aria-pressed={vue === v}
-						className={`rounded-full px-4 py-1 text-sm font-medium transition-colors ${
-							vue === v
-								? "bg-zinc-950 text-white dark:bg-white dark:text-black"
-								: "text-zinc-600 hover:text-zinc-950 dark:text-white/60 dark:hover:text-white"
-						}`}
-						onClick={() => setParams(v === "liste" ? { vue: "liste" } : {})}
-					>
-						{v === "tableau" ? "Tableau" : "Liste"}
-					</button>
-				))}
-			</fieldset>
 			{erreur && (
 				<p role="alert" className={alerte}>
 					{erreur}
@@ -204,23 +239,25 @@ export function PageCandidatures() {
 	);
 }
 
-// Au clavier, une flèche gauche ou droite saute directement à la colonne voisine.
+// Au clavier, une flèche gauche ou droite passe au statut voisin, même quand sa zone est plus bas.
 const sautDeColonne: KeyboardCoordinateGetter = (
 	event,
-	{ context: { collisionRect, droppableRects } },
+	{ context: { over, droppableRects } },
 ) => {
 	const sens = { ArrowRight: 1, ArrowLeft: -1 }[event.code];
-	if (!sens || !collisionRect) return undefined;
-	const colonnes = statuts
-		.map((s) => droppableRects.get(s))
-		.filter((r) => r !== undefined);
-	const cible =
-		sens > 0
-			? colonnes.find((r) => r.left > collisionRect.left + 10)
-			: colonnes.findLast((r) => r.left < collisionRect.left - 10);
+	if (!sens || !over) return undefined;
+	const cible = droppableRects.get(
+		statuts[statuts.indexOf(over.id as Statut) + sens],
+	);
 	if (!cible) return undefined;
 	event.preventDefault();
-	return { x: cible.left + 8, y: cible.top + 40 };
+	return { x: cible.left + 8, y: cible.top + 8 };
+};
+
+// À la souris, c'est la zone sous le pointeur qui compte ; au clavier, celle que la carte recouvre.
+const zoneVisee: CollisionDetection = (args) => {
+	const sousPointeur = pointerWithin(args);
+	return sousPointeur.length ? sousPointeur : rectIntersection(args);
 };
 
 function Kanban({
@@ -237,6 +274,14 @@ function Kanban({
 		useSensor(KeyboardSensor, { coordinateGetter: sautDeColonne }),
 	);
 	const [active, setActive] = useState<Candidature>();
+	// Sous la largeur d'un ordinateur, une seule colonne à la fois, choisie par son statut.
+	const [choisi, setChoisi] = useState<Statut>("envoyee");
+	const groupes = statuts.map((s) => ({
+		statut: s,
+		cartes: candidatures.filter((c) => c.statut === s),
+	}));
+	const pleins = groupes.filter((g) => g.cartes.length);
+	const montre = (pleins.find((g) => g.statut === choisi) ?? pleins[0]).statut;
 	const poste = (id: string | number) =>
 		candidatures.find((c) => c.id === id)?.poste ?? "";
 	const colonne = (id?: string | number) =>
@@ -253,6 +298,7 @@ function Kanban({
 	return (
 		<DndContext
 			sensors={capteurs}
+			collisionDetection={zoneVisee}
 			onDragStart={debut}
 			onDragEnd={fin}
 			onDragCancel={() => setActive(undefined)}
@@ -277,12 +323,35 @@ function Kanban({
 				},
 			}}
 		>
-			<div className="-mx-4 flex gap-3 overflow-x-auto px-4 pb-2">
-				{statuts.map((s) => (
+			<fieldset className="flex flex-wrap gap-2 xl:hidden">
+				<legend className="sr-only">Statut affiché</legend>
+				{pleins.map((g) => (
+					<button
+						key={g.statut}
+						type="button"
+						aria-pressed={g.statut === montre}
+						onClick={() => setChoisi(g.statut)}
+						className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 text-sm font-medium ${
+							g.statut === montre
+								? "border-accent-700 bg-accent-50 text-accent-800 dark:border-accent-300 dark:bg-accent-950 dark:text-accent-200"
+								: "border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900"
+						}`}
+					>
+						<span
+							aria-hidden="true"
+							className={`size-2 rounded-full ${pastilleStatut[g.statut]}`}
+						/>
+						{libellesStatut[g.statut]}
+						<span className="tabular-nums">{g.cartes.length}</span>
+					</button>
+				))}
+			</fieldset>
+			<div className="grid gap-3 xl:grid-cols-10">
+				{groupes.map((g) => (
 					<Colonne
-						key={s}
-						statut={s}
-						cartes={candidatures.filter((c) => c.statut === s)}
+						key={g.statut}
+						{...g}
+						masquee={g.statut !== montre}
 						nomEntreprise={nomEntreprise}
 						changer={changer}
 					/>
@@ -290,11 +359,11 @@ function Kanban({
 			</div>
 			<DragOverlay>
 				{active && (
-					<div className={`${carte} w-60 shadow-lg`}>
-						<span className="font-medium">{active.poste}</span>
-						<span className={`text-sm ${discret}`}>
+					<div className={`${carteKanban} shadow-lg`}>
+						<span className="font-semibold">
 							{nomEntreprise(active.entrepriseId)}
 						</span>
+						<span className={`text-sm ${discret}`}>{active.poste}</span>
 					</div>
 				)}
 			</DragOverlay>
@@ -302,25 +371,32 @@ function Kanban({
 	);
 }
 
+const carteKanban =
+	"relative flex flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-700 dark:bg-zinc-900";
+
 function Colonne({
 	statut,
 	cartes,
+	masquee,
 	nomEntreprise,
 	changer,
 }: {
 	statut: Statut;
 	cartes: Candidature[];
+	masquee: boolean;
 	nomEntreprise: (id: string) => string;
 	changer: (id: string, statut: Statut) => void;
 }) {
 	const { setNodeRef, isOver } = useDroppable({ id: statut });
+	// Les candidatures closes passent en bas : le haut est pour celles qui avancent.
+	const close = statut === "refusee" || statut === "abandonnee";
 	return (
 		<section
 			ref={setNodeRef}
 			aria-label={`${libellesStatut[statut]} (${cartes.length})`}
-			className={`flex w-72 shrink-0 flex-col gap-2 rounded-xl bg-zinc-100/80 p-2 dark:bg-zinc-900/60 ${isOver ? "ring-2 ring-accent-500" : ""}`}
+			className={`flex min-w-0 flex-col gap-2 rounded-xl xl:bg-zinc-200/50 xl:p-2 dark:xl:bg-zinc-900/50 ${close ? "xl:col-span-5" : "xl:col-span-2 xl:min-h-72"} ${masquee ? "max-xl:hidden" : ""} ${isOver ? "ring-2 ring-accent-500" : ""}`}
 		>
-			<h2 className="flex items-center gap-2 px-2 pt-1 text-sm font-semibold">
+			<h2 className="flex items-center gap-2 px-1.5 pt-1 text-sm max-xl:sr-only">
 				<span
 					aria-hidden="true"
 					className={`size-2 rounded-full ${pastilleStatut[statut]}`}
@@ -330,7 +406,9 @@ function Colonne({
 					{cartes.length}
 				</span>
 			</h2>
-			<ul className="flex min-h-16 flex-col gap-2">
+			<ul
+				className={`grid content-start gap-2 max-xl:sm:grid-cols-2 max-xl:lg:grid-cols-3 ${close ? "xl:min-h-10 xl:grid-cols-2" : ""}`}
+			>
 				{cartes.map((c) => (
 					<Carte
 						key={c.id}
@@ -359,38 +437,58 @@ function Carte({
 	return (
 		<li
 			ref={setNodeRef}
-			className={`${carte} p-3 ${isDragging ? "opacity-40" : ""}`}
+			className={`${carteKanban} hover:border-accent-400 ${isDragging ? "opacity-40" : ""}`}
 		>
-			<div className="flex items-start gap-2">
+			<div className="flex items-start justify-between gap-1">
+				{/* Le lien couvre toute la carte ; la poignée et le menu restent au-dessus. */}
+				<Link
+					to={`/candidatures/${c.id}`}
+					className="flex min-w-0 flex-col break-words after:absolute after:inset-0 after:rounded-lg"
+				>
+					<span className="font-semibold">{nomEntreprise(c.entrepriseId)}</span>
+					<span className={`text-sm ${discret}`}>{c.poste}</span>
+				</Link>
 				<button
 					type="button"
 					{...listeners}
 					{...attributes}
 					aria-label={`Déplacer « ${c.poste} »`}
-					className={`cursor-grab touch-none rounded px-1 text-lg leading-none hover:bg-zinc-100 dark:hover:bg-zinc-800 ${discret}`}
+					className={`relative -mt-1 -mr-1 cursor-grab touch-none rounded-md px-1.5 py-1 text-lg leading-none hover:bg-zinc-100 max-xl:hidden dark:hover:bg-zinc-800 ${discret}`}
 				>
 					⠿
 				</button>
-				<span className="flex flex-col">
-					<Link
-						to={`/candidatures/${c.id}`}
-						className="font-medium hover:text-accent-700 hover:underline dark:hover:text-accent-300"
-					>
-						{c.poste}
-					</Link>
-					<span className={`text-sm ${discret}`}>
-						{nomEntreprise(c.entrepriseId)}
-						{c.dateEnvoi && ` · envoyée le ${dateFr(c.dateEnvoi)}`}
-					</span>
-				</span>
 			</div>
+			<span className="flex empty:hidden">
+				<Silence c={c} />
+			</span>
 			<Etiquettes liste={c.etiquettes} />
-			<ChoixStatut c={c} changer={changer} />
+			<select
+				aria-label={`Changer de statut : ${c.poste}`}
+				value=""
+				onChange={(e) => changer(c.id, e.target.value as Statut)}
+				className={`relative -mb-1 -ml-2 min-h-9 self-start rounded-lg bg-transparent pl-2 text-sm hover:bg-zinc-100 max-sm:min-h-10 dark:hover:bg-zinc-800 ${discret}`}
+			>
+				<option value="" disabled hidden>
+					Déplacer vers…
+				</option>
+				{statuts
+					.filter((s) => s !== c.statut)
+					.map((s) => (
+						<option key={s} value={s}>
+							{libellesStatut[s]}
+						</option>
+					))}
+			</select>
 		</li>
 	);
 }
 
 type CleTri = "poste" | "entreprise" | "statut" | "dateEnvoi";
+// Sur téléphone, l'entreprise passe sous le poste et le silence remplace la date.
+const masque: Partial<Record<CleTri, string>> = {
+	entreprise: "max-sm:hidden",
+	dateEnvoi: "max-sm:hidden",
+};
 
 function Liste({
 	candidatures,
@@ -403,7 +501,7 @@ function Liste({
 }) {
 	const [params] = useSearchParams();
 	const [filtre, setFiltre] = useState({
-		// Le tableau de bord renvoie ici avec un statut déjà choisi.
+		// La page Aujourd'hui renvoie ici avec un statut déjà choisi.
 		statut: params.get("statut") ?? "",
 		entreprise: "",
 		du: "",
@@ -443,14 +541,14 @@ function Liste({
 
 	return (
 		<>
-			<fieldset className="flex flex-wrap gap-3">
+			<fieldset className="grid grid-cols-2 gap-3 lg:grid-cols-4">
 				<legend className="sr-only">Filtres</legend>
-				<label className="flex flex-col gap-1 text-sm">
+				<label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
 					Statut
 					<select
 						value={filtre.statut}
 						onChange={maj("statut")}
-						className={champ}
+						className={`${champ} font-normal`}
 					>
 						<option value="">Tous</option>
 						{statuts.map((s) => (
@@ -460,12 +558,12 @@ function Liste({
 						))}
 					</select>
 				</label>
-				<label className="flex flex-col gap-1 text-sm">
+				<label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
 					Entreprise
 					<select
 						value={filtre.entreprise}
 						onChange={maj("entreprise")}
-						className={champ}
+						className={`${champ} font-normal`}
 					>
 						<option value="">Toutes</option>
 						{entreprises.map((e) => (
@@ -475,36 +573,36 @@ function Liste({
 						))}
 					</select>
 				</label>
-				<label className="flex flex-col gap-1 text-sm">
+				<label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
 					Envoyée du
 					<input
 						type="date"
 						value={filtre.du}
 						onChange={maj("du")}
-						className={champ}
+						className={`${champ} min-w-0 font-normal`}
 					/>
 				</label>
-				<label className="flex flex-col gap-1 text-sm">
+				<label className="flex min-w-0 flex-col gap-1 text-sm font-medium">
 					au
 					<input
 						type="date"
 						value={filtre.au}
 						onChange={maj("au")}
-						className={champ}
+						className={`${champ} min-w-0 font-normal`}
 					/>
 				</label>
 			</fieldset>
 			<p className={`text-sm ${discret}`} aria-live="polite">
 				{lignes.length} candidature{lignes.length > 1 ? "s" : ""}
 			</p>
-			<div className={`${carte} overflow-x-auto p-0`}>
+			<div className="relative overflow-x-auto rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
 				<table className="w-full text-left text-sm">
-					<thead className="bg-zinc-50 dark:bg-zinc-900">
+					<thead>
 						<tr className="border-b border-zinc-200 dark:border-zinc-800">
 							{colonnes.map(([cle, libelle]) => (
 								<th
 									key={cle}
-									className="px-4 py-2.5"
+									className={`px-4 py-2.5 ${masque[cle] ?? ""}`}
 									aria-sort={
 										tri.cle === cle
 											? tri.sens === 1
@@ -515,7 +613,7 @@ function Liste({
 								>
 									<button
 										type="button"
-										className="font-semibold hover:underline"
+										className="min-h-8 font-semibold hover:underline"
 										onClick={() =>
 											setTri({
 												cle,
@@ -528,7 +626,9 @@ function Liste({
 									</button>
 								</th>
 							))}
-							<th className="px-4 py-2.5 font-semibold">Étiquettes</th>
+							<th className="px-4 py-2.5 font-semibold max-lg:hidden">
+								Étiquettes
+							</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -541,15 +641,23 @@ function Liste({
 									<Link to={`/candidatures/${c.id}`} className={lien}>
 										{c.poste}
 									</Link>
+									<span className={`block sm:hidden ${discret}`}>
+										{nomEntreprise(c.entrepriseId)}
+									</span>
 								</td>
-								<td className="px-4 py-3">{nomEntreprise(c.entrepriseId)}</td>
+								<td className="px-4 py-3 max-sm:hidden">
+									{nomEntreprise(c.entrepriseId)}
+								</td>
 								<td className="px-4 py-3">
-									<BadgeStatut statut={c.statut} />
+									<span className="flex flex-col items-start gap-1.5">
+										<BadgeStatut statut={c.statut} />
+										<Silence c={c} />
+									</span>
 								</td>
-								<td className="px-4 py-3 tabular-nums">
+								<td className="px-4 py-3 tabular-nums max-sm:hidden">
 									{dateFr(c.dateEnvoi) || "—"}
 								</td>
-								<td className="px-4 py-3">
+								<td className="px-4 py-3 max-lg:hidden">
 									<Etiquettes liste={c.etiquettes} />
 								</td>
 							</tr>
@@ -668,7 +776,7 @@ function FormulaireCandidature({
 			<div className="flex items-start gap-3">
 				<span
 					aria-hidden="true"
-					className="flex size-7 shrink-0 items-center justify-center rounded-full bg-zinc-950 text-xs font-semibold text-white dark:bg-white dark:text-black"
+					className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-700 text-xs font-bold text-white dark:bg-accent-300 dark:text-zinc-950"
 				>
 					{numero}
 				</span>
@@ -697,7 +805,7 @@ function FormulaireCandidature({
 	];
 
 	return (
-		<form onSubmit={envoyer} className="flex flex-col gap-4 pb-24 sm:pb-0">
+		<form onSubmit={envoyer} className="flex max-w-3xl flex-col gap-4">
 			{etape(
 				1,
 				"Pour quoi postulez-vous ?",
@@ -710,8 +818,8 @@ function FormulaireCandidature({
 								key={m.valeur}
 								className={`flex cursor-pointer gap-3 rounded-xl border p-4 transition-colors ${
 									b.mode === m.valeur
-										? "border-zinc-950 bg-zinc-950/[0.03] dark:border-white dark:bg-white/[0.06]"
-										: "border-zinc-950/10 hover:border-zinc-950/25 dark:border-white/10 dark:hover:border-white/25"
+										? "border-accent-700 bg-accent-50 dark:border-accent-300 dark:bg-accent-950"
+										: "border-zinc-300 hover:border-zinc-400 dark:border-zinc-700 dark:hover:border-zinc-600"
 								}`}
 							>
 								<input
@@ -1077,7 +1185,10 @@ function FormulaireCandidature({
 				</p>
 			)}
 			{/* Actions toujours à portée de main, en bas de l'écran sur mobile. */}
-			<div className="fixed inset-x-0 bottom-0 z-20 flex gap-2 border-t border-zinc-950/[0.08] bg-white/90 px-4 py-3 backdrop-blur-xl sm:static sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none dark:border-white/10 dark:bg-black/80 sm:dark:bg-transparent">
+			<div
+				data-barre-actions
+				className="flex gap-2 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 max-sm:z-30 max-sm:border-t max-sm:border-zinc-200 max-sm:bg-white max-sm:px-4 max-sm:pt-3 max-sm:pb-[calc(0.75rem+env(safe-area-inset-bottom))] dark:max-sm:border-zinc-800 dark:max-sm:bg-zinc-900"
+			>
 				<button type="submit" className={bouton} disabled={enCours}>
 					{enCours ? "Enregistrement…" : libelleBouton}
 				</button>
@@ -1162,13 +1273,8 @@ export function PageCandidature() {
 	if (!c)
 		return (
 			<>
-				<h1 className="text-2xl font-semibold tracking-tight">
-					Candidature introuvable
-				</h1>
-				<Link
-					to="/candidatures"
-					className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-				>
+				<h1>Candidature introuvable</h1>
+				<Link to="/candidatures" className={lien}>
 					Retour aux candidatures
 				</Link>
 			</>
@@ -1193,9 +1299,7 @@ export function PageCandidature() {
 	if (edition)
 		return (
 			<>
-				<h1 className="text-2xl font-semibold tracking-tight">
-					Modifier « {c.poste} »
-				</h1>
+				<h1>Modifier « {c.poste} »</h1>
 				<FormulaireCandidature
 					initial={{
 						...c,
@@ -1217,11 +1321,7 @@ export function PageCandidature() {
 	const infos: [string, React.ReactNode][] = [
 		[
 			"Entreprise",
-			<Link
-				key="e"
-				to={`/entreprises/${c.entrepriseId}`}
-				className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-			>
+			<Link key="e" to={`/entreprises/${c.entrepriseId}`} className={lien}>
 				{nomEntreprise(c.entrepriseId)}
 			</Link>,
 		],
@@ -1258,7 +1358,7 @@ export function PageCandidature() {
 					{...(cv?.format === "docx"
 						? { download: "" }
 						: { target: "_blank", rel: "noreferrer" })}
-					className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
+					className={lien}
 				>
 					{cv?.nom ?? "CV masqué de vos documents"} (
 					{cv?.format === "docx" ? "télécharger" : "aperçu"})
@@ -1267,6 +1367,57 @@ export function PageCandidature() {
 		],
 	];
 
+	const preparation = (
+		<>
+			<PreparerEnvoi c={c} />
+
+			<BrouillonsIa
+				candidatureId={c.id}
+				poste={c.poste}
+				spontanee={!c.offreId}
+				envoyee={c.statut !== "brouillon"}
+				onUtiliserLettre={(lettre) => candidatures.modifier(c.id, { lettre })}
+			/>
+		</>
+	);
+	const suivi = (
+		<>
+			<RappelsCandidature candidatureId={c.id} poste={c.poste} />
+
+			<details className={carte}>
+				<summary className="font-semibold">Ajouter une réponse reçue</summary>
+				<form onSubmit={ajouterReponse} className="flex flex-col gap-3">
+					<label htmlFor={`${idForm}-texte`} className="font-medium">
+						Texte de la réponse (collez le message reçu)
+					</label>
+					<textarea
+						id={`${idForm}-texte`}
+						required
+						rows={4}
+						maxLength={20000}
+						value={reponse.texte}
+						onChange={(e) => setReponse({ ...reponse, texte: e.target.value })}
+						className={champ}
+					/>
+					<label htmlFor={`${idForm}-date`} className="font-medium">
+						Reçue le
+					</label>
+					<input
+						id={`${idForm}-date`}
+						type="date"
+						required
+						value={reponse.date}
+						onChange={(e) => setReponse({ ...reponse, date: e.target.value })}
+						className={champ}
+					/>
+					<button type="submit" className={bouton}>
+						Ajouter la réponse
+					</button>
+				</form>
+			</details>
+		</>
+	);
+
 	return (
 		<>
 			<EnTete
@@ -1274,11 +1425,14 @@ export function PageCandidature() {
 				titre={c.poste}
 				description={
 					<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-						<BadgeStatut statut={c.statut} />
+						{closes.some((x) => x === c.statut) && (
+							<BadgeStatut statut={c.statut} />
+						)}
 						<Link to={`/entreprises/${c.entrepriseId}`} className={lien}>
 							{nomEntreprise(c.entrepriseId)}
 						</Link>
 						{c.dateEnvoi && <span>· envoyée le {dateFr(c.dateEnvoi)}</span>}
+						<Silence c={c} />
 					</span>
 				}
 				actions={
@@ -1292,7 +1446,7 @@ export function PageCandidature() {
 						</button>
 						<button
 							type="button"
-							className={`${boutonSecondaire} text-rose-700 dark:text-rose-300`}
+							className={boutonTexte}
 							onClick={() =>
 								window.confirm(
 									`Supprimer la candidature « ${c.poste} » et son historique ? Cette action est définitive.`,
@@ -1314,101 +1468,22 @@ export function PageCandidature() {
 					{erreur}
 				</p>
 			)}
-			<p className="rounded-xl border border-accent-200 bg-accent-50 px-4 py-3 text-sm text-accent-900 dark:border-accent-900 dark:bg-accent-950/50 dark:text-accent-100">
-				<strong>Prochaine étape : </strong>
-				{prochaineEtape[c.statut]}
-			</p>
+			<Parcours c={c} changer={changer} />
 
-			<div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-				{/* Sur mobile, le résumé passe en premier. */}
-				<aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:order-2">
-					<section className={carte} aria-label="Résumé de la candidature">
-						<ChoixStatut c={c} changer={changer} />
-						<dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
-							{infos
-								.filter(([, v]) => v)
-								.map(([k, v]) => (
-									<div key={k} className="contents">
-										<dt
-											className={`inline-flex items-center gap-1.5 ${discret}`}
-										>
-											<IconeChamp libelle={k} />
-											{k}
-										</dt>
-										<dd className="min-w-0 break-words">{v}</dd>
-									</div>
-								))}
-						</dl>
-						<Etiquettes liste={c.etiquettes} />
-					</section>
-					{c.notes && (
-						<section className={carte}>
-							<h2 className="text-base">Notes</h2>
-							<p className="text-sm whitespace-pre-line">{c.notes}</p>
-						</section>
+			<div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
+				<div className="flex min-w-0 flex-col gap-4">
+					{/* Avant l'envoi, on prépare ; après, on suit. */}
+					{c.statut === "brouillon" ? (
+						<>
+							{preparation}
+							{suivi}
+						</>
+					) : (
+						<>
+							{suivi}
+							{preparation}
+						</>
 					)}
-					{c.lettre && (
-						<details className={carte}>
-							<summary className="font-semibold">
-								Lettre de la candidature
-							</summary>
-							<p className="mt-2 text-sm whitespace-pre-line">{c.lettre}</p>
-						</details>
-					)}
-				</aside>
-
-				<div className="flex min-w-0 flex-col gap-6">
-					<PreparerEnvoi c={c} />
-
-					<BrouillonsIa
-						candidatureId={c.id}
-						poste={c.poste}
-						spontanee={!c.offreId}
-						envoyee={c.statut !== "brouillon"}
-						onUtiliserLettre={(lettre) =>
-							candidatures.modifier(c.id, { lettre })
-						}
-					/>
-
-					<RappelsCandidature candidatureId={c.id} poste={c.poste} />
-
-					<details className={carte}>
-						<summary className="font-semibold">
-							Ajouter une réponse reçue
-						</summary>
-						<form onSubmit={ajouterReponse} className="flex flex-col gap-3">
-							<label htmlFor={`${idForm}-texte`} className="font-medium">
-								Texte de la réponse (collez le message reçu)
-							</label>
-							<textarea
-								id={`${idForm}-texte`}
-								required
-								rows={4}
-								maxLength={20000}
-								value={reponse.texte}
-								onChange={(e) =>
-									setReponse({ ...reponse, texte: e.target.value })
-								}
-								className={champ}
-							/>
-							<label htmlFor={`${idForm}-date`} className="font-medium">
-								Reçue le
-							</label>
-							<input
-								id={`${idForm}-date`}
-								type="date"
-								required
-								value={reponse.date}
-								onChange={(e) =>
-									setReponse({ ...reponse, date: e.target.value })
-								}
-								className={champ}
-							/>
-							<button type="submit" className={bouton}>
-								Ajouter la réponse
-							</button>
-						</form>
-					</details>
 
 					<section aria-labelledby={`${idForm}-hist`} className={carte}>
 						<h2 id={`${idForm}-hist`}>Historique</h2>
@@ -1418,7 +1493,7 @@ export function PageCandidature() {
 									<li key={ev.id} className="relative text-sm">
 										<span
 											aria-hidden="true"
-											className="absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full border-2 border-white bg-accent-500 dark:border-zinc-900"
+											className="absolute top-1.5 -left-[1.4rem] size-2.5 rounded-full border-2 border-white bg-accent-600 dark:border-zinc-900 dark:bg-accent-400"
 										/>
 										<span className={`block text-xs ${discret}`}>
 											{dateFr(ev.date)}
@@ -1441,6 +1516,41 @@ export function PageCandidature() {
 						)}
 					</section>
 				</div>
+				<aside className="flex flex-col gap-4 lg:sticky lg:top-6">
+					<section className={carte}>
+						<h2>Informations</h2>
+						<dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-2 text-sm">
+							{infos
+								.filter(([, v]) => v)
+								.map(([k, v]) => (
+									<div key={k} className="contents">
+										<dt
+											className={`inline-flex items-center gap-1.5 ${discret}`}
+										>
+											<IconeChamp libelle={k} />
+											{k}
+										</dt>
+										<dd className="min-w-0 break-words">{v}</dd>
+									</div>
+								))}
+						</dl>
+						<Etiquettes liste={c.etiquettes} />
+					</section>
+					{c.notes && (
+						<section className={carte}>
+							<h2>Notes</h2>
+							<p className="text-sm whitespace-pre-line">{c.notes}</p>
+						</section>
+					)}
+					{c.lettre && (
+						<details className={carte}>
+							<summary className="font-semibold">
+								Lettre de la candidature
+							</summary>
+							<p className="mt-2 text-sm whitespace-pre-line">{c.lettre}</p>
+						</details>
+					)}
+				</aside>
 			</div>
 		</>
 	);
@@ -1458,19 +1568,14 @@ export function CandidaturesEntreprise({
 			aria-labelledby="titre-candidatures"
 			className="flex flex-col gap-3"
 		>
-			<h2 id="titre-candidatures" className="text-xl font-semibold">
-				Candidatures
-			</h2>
+			<h2 id="titre-candidatures">Candidatures</h2>
 			{siennes.length === 0 ? (
 				<p className={discret}>Aucune candidature.</p>
 			) : (
 				<ul className="flex flex-col gap-1">
 					{siennes.map((c) => (
 						<li key={c.id}>
-							<Link
-								to={`/candidatures/${c.id}`}
-								className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-							>
+							<Link to={`/candidatures/${c.id}`} className={lien}>
 								{c.poste}
 							</Link>{" "}
 							<span className={discret}>· {libellesStatut[c.statut]}</span>

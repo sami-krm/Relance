@@ -1,32 +1,28 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import {
+	ajouterJours,
 	type Candidature,
+	type Entreprise,
 	libellesStatut,
 	type Rappel,
-	typesRappel,
 } from "../shared/schemas";
 import { type Etapes, parOrigine, statistiques } from "../shared/statistiques";
 import { useRessource } from "./api";
+import { Agenda, SansReponse } from "./rappels";
 import {
 	alerte,
-	Badge,
-	BadgeStatut,
-	bouton,
+	boutonSecondaire,
 	Chargement,
 	carte,
 	discret,
 	EnTete,
+	EtatVide,
 	lien,
 	pastilleStatut,
 } from "./ui";
 
 const aujourdhui = () => new Date().toLocaleDateString("sv-SE");
-const dateCourte = (iso: string) =>
-	new Date(`${iso}T00:00`).toLocaleDateString("fr-FR", {
-		weekday: "short",
-		day: "numeric",
-		month: "short",
-	});
 
 function Demarrage() {
 	const etapes: [string, string, string][] = [
@@ -57,20 +53,28 @@ function Demarrage() {
 				titre="Bienvenue sur Relance"
 				description="Vous n'avez encore aucune candidature. Quatre étapes pour démarrer :"
 			/>
-			<ol className="grid gap-3 sm:grid-cols-2">
+			<ol className="overflow-hidden rounded-xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
 				{etapes.map(([vers, titre, texte], i) => (
-					<li key={vers}>
+					<li
+						key={vers}
+						className="border-t border-zinc-100 first:border-t-0 dark:border-zinc-800"
+					>
 						<Link
 							to={vers}
-							className={`${carte} h-full transition-colors hover:border-accent-300 dark:hover:border-accent-800`}
+							className="group grid grid-cols-[3.75rem_minmax(0,1fr)] transition-colors hover:bg-accent-50 dark:hover:bg-zinc-800/60"
 						>
-							<span className="flex items-center gap-3">
-								<span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-50 text-sm font-semibold text-accent-800 dark:bg-accent-950 dark:text-accent-200">
-									{i + 1}
-								</span>
-								<span className="font-semibold">{titre}</span>
+							<span
+								aria-hidden="true"
+								className="border-r-2 border-marge/40 py-4 pr-3 text-right font-titre text-2xl leading-none font-bold dark:border-marge-clair/40"
+							>
+								{i + 1}
 							</span>
-							<span className={`text-sm ${discret}`}>{texte}</span>
+							<span className="flex flex-col gap-0.5 px-4 py-4">
+								<span className="font-semibold group-hover:underline">
+									{titre}
+								</span>
+								<span className={`text-sm ${discret}`}>{texte}</span>
+							</span>
 						</Link>
 					</li>
 				))}
@@ -80,33 +84,6 @@ function Demarrage() {
 				relance une semaine plus tard.
 			</p>
 		</>
-	);
-}
-
-function LigneRappel({ r, auj }: { r: Rappel; auj: string }) {
-	const enRetard = r.date < auj;
-	return (
-		<li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-			<Badge
-				taille="sm"
-				ton={enRetard ? "erreur" : "neutre"}
-				icone={enRetard ? "point" : "aucune"}
-			>
-				{enRetard ? "En retard · " : ""}
-				{dateCourte(r.date)}
-				{r.heure && ` · ${r.heure}`}
-			</Badge>
-			<span className="min-w-0 grow">
-				{r.candidatureId ? (
-					<Link to={`/candidatures/${r.candidatureId}`} className={lien}>
-						{r.titre}
-					</Link>
-				) : (
-					r.titre
-				)}
-			</span>
-			<span className={`text-sm ${discret}`}>{typesRappel[r.type]}</span>
-		</li>
 	);
 }
 
@@ -176,166 +153,164 @@ function Analyse({ candidatures }: { candidatures: Candidature[] }) {
 export function PageTableau() {
 	const candidatures = useRessource<Candidature>("/candidatures").liste;
 	const rappels = useRessource<Rappel>("/rappels").liste;
+	const entreprises = useRessource<Entreprise>("/entreprises").liste.data;
+	const [erreur, setErreur] = useState("");
 	if (candidatures.isError || rappels.isError)
 		return (
 			<p role="alert" className={alerte}>
-				Impossible de charger le tableau de bord. Rechargez la page.
+				Impossible de charger votre journée. Rechargez la page.
 			</p>
 		);
-	if (!candidatures.data || !rappels.data)
-		return <Chargement gabarit="cartes" />;
+	if (!candidatures.data || !rappels.data) return <Chargement />;
 	if (candidatures.data.length === 0) return <Demarrage />;
 
 	const auj = aujourdhui();
+	const semaine = ajouterJours(auj, 7);
 	const s = statistiques(candidatures.data, rappels.data, auj);
-	const aFaire = rappels.data.filter(
-		(r) => r.statut === "a_faire" && r.date <= auj,
-	);
-	const entretiens = rappels.data.filter(
-		(r) => r.statut === "a_faire" && r.type === "entretien" && r.date > auj,
-	);
-	const brouillons = candidatures.data.filter((c) => c.statut === "brouillon");
-	const principaux: [string, string | number, string][] = [
-		["En cours", s.enCours, "candidatures envoyées ou en discussion"],
-		["Cette semaine", s.envoyeesSemaine, "candidatures envoyées"],
-		["Entretiens", s.entretiensAVenir, "à venir"],
+	const aFaire = rappels.data.filter((r) => r.statut === "a_faire");
+	const groupes: [string, Rappel[]][] = [
+		["En retard", aFaire.filter((r) => r.date < auj)],
+		["À faire aujourd'hui", aFaire.filter((r) => r.date === auj)],
+		// Les 7 prochains jours ; un entretien se prépare, il apparaît même s'il est plus loin.
 		[
-			"Taux de réponse",
-			s.tauxReponse === null ? "—" : `${s.tauxReponse} %`,
-			"réponse, entretien, offre ou refus",
+			"À venir",
+			aFaire.filter(
+				(r) => r.date > auj && (r.date <= semaine || r.type === "entretien"),
+			),
 		],
 	];
-	const total = Math.max(
-		1,
-		s.parStatut.reduce((n, p) => n + p.nombre, 0),
-	);
+	const brouillons = candidatures.data.filter((c) => c.statut === "brouillon");
+	const presents = s.parStatut.filter((p) => p.nombre > 0);
+	const max = Math.max(...presents.map((p) => p.nombre));
+	const chiffres: [string, string | number][] = [
+		["Taux de réponse", s.tauxReponse === null ? "—" : `${s.tauxReponse} %`],
+		["Envoyées cette semaine", s.envoyeesSemaine],
+		["Envoyées ce mois-ci", s.envoyeesMois],
+	];
 
 	return (
 		<>
 			<EnTete
-				titre="Tableau de bord"
-				description="Ce qui demande votre attention aujourd'hui, puis où en est votre recherche."
-				actions={
-					// Sur ordinateur, le bouton est déjà dans la barre latérale.
-					<Link to="/candidatures/nouvelle" className={`${bouton} lg:hidden`}>
-						Nouvelle candidature
-					</Link>
+				titre="Aujourd'hui"
+				description={
+					<span className="block first-letter:uppercase">
+						{new Date().toLocaleDateString("fr-FR", {
+							weekday: "long",
+							day: "numeric",
+							month: "long",
+						})}
+					</span>
 				}
 			/>
+			{erreur && (
+				<p role="alert" className={alerte}>
+					{erreur}
+				</p>
+			)}
 
-			<div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
-				<section aria-labelledby="titre-afaire" className={carte}>
-					<div className="flex items-baseline justify-between gap-3">
-						<h2 id="titre-afaire">À faire maintenant</h2>
-						<Link to="/rappels" className={`text-sm ${lien}`}>
-							Tous les rappels
-						</Link>
-					</div>
-					{aFaire.length === 0 && brouillons.length === 0 ? (
-						<p className={`py-2 text-sm ${discret}`}>
-							Rien d'urgent : aucun rappel pour aujourd'hui ni en retard.
-						</p>
+			<div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_19rem] xl:items-start xl:gap-6">
+				<div className="flex min-w-0 flex-col gap-4">
+					{groupes.every(([, liste]) => liste.length === 0) ? (
+						<EtatVide
+							titre="Rien à relancer cette semaine"
+							action={
+								<Link to="/recherche" className={boutonSecondaire}>
+									Rechercher des offres
+								</Link>
+							}
+						>
+							Aucun rappel ni entretien dans les 7 prochains jours : un bon
+							moment pour trouver de nouvelles offres.
+						</EtatVide>
 					) : (
-						<ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-							{aFaire.map((r) => (
-								<LigneRappel key={r.id} r={r} auj={auj} />
-							))}
-							{brouillons.slice(0, 3).map((c) => (
-								<li
-									key={c.id}
-									className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3"
-								>
-									<BadgeStatut statut="brouillon" taille="sm" />
-									<span className="min-w-0 grow">
-										<Link to={`/candidatures/${c.id}`} className={lien}>
-											{c.poste}
+						<Agenda
+							groupes={groupes}
+							candidatures={candidatures.data}
+							onErreur={setErreur}
+							bref
+						/>
+					)}
+
+					<SansReponse onErreur={setErreur} />
+
+					{brouillons.length > 0 && (
+						<section aria-labelledby="titre-brouillons" className={carte}>
+							<h2 id="titre-brouillons">À envoyer</h2>
+							<ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
+								{brouillons.slice(0, 3).map((c) => (
+									<li
+										key={c.id}
+										className="flex flex-wrap items-center gap-3 py-3"
+									>
+										<span className="flex min-w-0 grow basis-48 flex-col">
+											<span className="font-medium">{c.poste}</span>
+											<span className={`text-sm ${discret}`}>
+												{entreprises?.find((e) => e.id === c.entrepriseId)?.nom}
+											</span>
+										</span>
+										<Link
+											to={`/candidatures/${c.id}`}
+											className={boutonSecondaire}
+										>
+											Préparer l'envoi
+											<span className="sr-only"> : {c.poste}</span>
 										</Link>
-									</span>
-									<span className={`text-sm ${discret}`}>
-										à préparer et envoyer
-									</span>
-								</li>
-							))}
-						</ul>
+									</li>
+								))}
+							</ul>
+							{brouillons.length > 3 && (
+								<Link
+									to="/candidatures?vue=liste&statut=brouillon"
+									className={`text-sm ${lien}`}
+								>
+									Voir les {brouillons.length} brouillons
+								</Link>
+							)}
+						</section>
 					)}
-				</section>
+				</div>
 
-				<section aria-labelledby="titre-entretiens" className={carte}>
-					<h2 id="titre-entretiens">Entretiens à venir</h2>
-					{entretiens.length === 0 ? (
-						<p className={`py-2 text-sm ${discret}`}>
-							Aucun entretien prévu. Ajoutez-en un depuis la candidature
-							concernée.
-						</p>
-					) : (
-						<ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
-							{entretiens.slice(0, 5).map((r) => (
-								<LigneRappel key={r.id} r={r} auj={auj} />
-							))}
-						</ul>
-					)}
+				<section aria-labelledby="titre-statuts" className={`${carte} gap-4`}>
+					<h2 id="titre-statuts">Où vous en êtes</h2>
+					<ul className="flex flex-col gap-1 text-sm">
+						{presents.map(({ statut, nombre }) => (
+							<li key={statut}>
+								<Link
+									to={`/candidatures?vue=liste&statut=${statut}`}
+									className="group -mx-2 grid grid-cols-[7rem_1fr_1.5rem] items-center gap-2 rounded-lg px-2 py-2 hover:bg-zinc-100 dark:hover:bg-zinc-800"
+								>
+									<span className="group-hover:underline">
+										{libellesStatut[statut]}
+									</span>
+									<span
+										aria-hidden="true"
+										className={`h-2 rounded-full ${pastilleStatut[statut]}`}
+										style={{ width: `${(100 * nombre) / max}%` }}
+									/>
+									<span className="text-right font-semibold tabular-nums">
+										{nombre}
+									</span>
+								</Link>
+							</li>
+						))}
+					</ul>
+					<dl className="flex flex-col gap-2 border-t border-zinc-200 pt-4 text-sm dark:border-zinc-800">
+						{chiffres.map(([libelle, valeur]) => (
+							<div
+								key={libelle}
+								className="flex items-baseline justify-between gap-3"
+							>
+								<dt className={discret}>{libelle}</dt>
+								<dd className="font-titre text-lg font-bold tabular-nums">
+									{valeur}
+								</dd>
+							</div>
+						))}
+					</dl>
 				</section>
 			</div>
 
-			<section aria-labelledby="titre-chiffres" className="flex flex-col gap-3">
-				<h2 id="titre-chiffres">Votre recherche en chiffres</h2>
-				<dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-					{principaux.map(([libelle, valeur, aide]) => (
-						<div key={libelle} className={carte}>
-							<dt className={`text-sm font-medium ${discret}`}>{libelle}</dt>
-							<dd className="flex flex-col">
-								<span className="text-3xl font-semibold tracking-tight tabular-nums">
-									{valeur}
-								</span>
-								<span className={`text-xs ${discret}`}>{aide}</span>
-							</dd>
-						</div>
-					))}
-				</dl>
-				<p className={`text-sm ${discret}`}>
-					Ce mois-ci : {s.envoyeesMois} envoyée{s.envoyeesMois > 1 ? "s" : ""} ·{" "}
-					{s.reponses} réponse{s.reponses > 1 ? "s" : ""} reçue
-					{s.reponses > 1 ? "s" : ""} au total · {s.rappelsEnRetard} rappel
-					{s.rappelsEnRetard > 1 ? "s" : ""} en retard.
-				</p>
-			</section>
-
 			<Analyse candidatures={candidatures.data} />
-
-			<section aria-labelledby="titre-statuts" className={carte}>
-				<h2 id="titre-statuts">Répartition par statut</h2>
-				<div
-					aria-hidden="true"
-					className="flex h-3 overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800"
-				>
-					{s.parStatut.map(({ statut, nombre }) => (
-						<span
-							key={statut}
-							className={pastilleStatut[statut]}
-							style={{ width: `${(100 * nombre) / total}%` }}
-						/>
-					))}
-				</div>
-				<ul className="grid grid-cols-2 gap-x-6 gap-y-1 text-sm sm:grid-cols-4">
-					{s.parStatut.map(({ statut, nombre }) => (
-						<li key={statut} className="flex items-center gap-2">
-							<span
-								aria-hidden="true"
-								className={`size-2.5 rounded-full ${pastilleStatut[statut]}`}
-							/>
-							<Link
-								to={`/candidatures?vue=liste&statut=${statut}`}
-								className="hover:underline"
-							>
-								{libellesStatut[statut]}
-							</Link>
-							<span className={`ml-auto tabular-nums ${discret}`}>
-								{nombre}
-							</span>
-						</li>
-					))}
-				</ul>
-			</section>
 		</>
 	);
 }

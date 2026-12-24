@@ -3,7 +3,7 @@ import { type ChangeEvent, useId, useState } from "react";
 import { analyserCsv } from "../shared/importCsv";
 import { IMPORT_PAR_LOT, type ResultatImport } from "../shared/schemas";
 import { api, json } from "./api";
-import { alerte, boutonSecondaire, champ, discret } from "./ui";
+import { alerte, boutonSecondaire, carte, champ, discret } from "./ui";
 
 // Excel en français enregistre souvent en Windows-1252 : on y revient si le fichier n'est pas en UTF-8.
 async function lireTexte(fichier: File) {
@@ -149,8 +149,8 @@ export function MesDonnees() {
 
 	return (
 		<>
-			<section className="flex flex-col gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-				<h2 className="font-semibold">Mes données</h2>
+			<section className={`${carte} gap-3`}>
+				<h2>Mes données</h2>
 				<p className={discret}>
 					Le fichier CSV s'ouvre dans Excel, LibreOffice ou Google Sheets.
 				</p>
@@ -163,8 +163,10 @@ export function MesDonnees() {
 				</a>
 				<ImporterCandidatures />
 			</section>
-			<section className="flex flex-col gap-3 rounded-md border border-red-700 p-4 dark:border-red-400">
-				<h2 className="font-semibold">Supprimer mon compte</h2>
+			<section
+				className={`${carte} gap-3 border-marge/50 dark:border-marge-clair/50`}
+			>
+				<h2>Supprimer mon compte</h2>
 				<p>
 					Votre compte, votre profil, vos CV, lettres, entreprises, contacts,
 					offres, candidatures et rappels sont effacés définitivement. Cette
@@ -185,7 +187,7 @@ export function MesDonnees() {
 					type="button"
 					disabled={confirmation !== "SUPPRIMER" || enCours}
 					onClick={supprimer}
-					className="self-start rounded-md bg-red-700 px-4 py-2 font-medium text-white hover:bg-red-800 disabled:opacity-50"
+					className="min-h-10 self-start rounded-lg bg-marge px-4 py-2 text-sm font-semibold text-white hover:bg-[#A81F2D] disabled:cursor-not-allowed disabled:opacity-40"
 				>
 					{enCours ? "Suppression…" : "Supprimer définitivement mon compte"}
 				</button>

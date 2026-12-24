@@ -1,33 +1,28 @@
 import { type ReactNode, useEffect, useState } from "react";
-import {
-	Link,
-	Navigate,
-	NavLink,
-	Outlet,
-	ScrollRestoration,
-	useLocation,
-} from "react-router";
+import { Link } from "react-router";
 import { libellesStatut, type Statut } from "../shared/statuts";
-import { authClient } from "./auth";
-import { InviteInstallation } from "./installation";
 
 /* ------------------------------------------------------------------ *
  * Styles partagés : chaque classe a sa version claire et sa version
- * sombre (préfixe dark:). Pilules pour les actions, surfaces douces.
+ * sombre (préfixe dark:). Papier clair, encre bleue ; le rouge de la
+ * marge est réservé aux retards et aux erreurs.
  * ------------------------------------------------------------------ */
 export const bouton =
-	"inline-flex items-center justify-center gap-2 self-start rounded-full bg-zinc-950 px-5 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-black dark:hover:bg-white/85";
+	"inline-flex min-h-10 items-center justify-center gap-2 self-start rounded-lg bg-accent-700 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-accent-800 disabled:cursor-not-allowed disabled:opacity-40 dark:bg-accent-300 dark:text-zinc-950 dark:hover:bg-accent-200";
 export const boutonSecondaire =
-	"inline-flex items-center justify-center gap-2 rounded-full border border-zinc-950/10 bg-white px-4 py-1.5 text-sm font-medium text-zinc-900 shadow-xs transition-colors hover:bg-zinc-100 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/12 dark:bg-white/[0.04] dark:text-white dark:shadow-none dark:hover:bg-white/10";
+	"inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-900 transition-colors hover:border-zinc-400 hover:bg-zinc-50 disabled:cursor-not-allowed disabled:opacity-40 max-sm:min-h-10 dark:border-zinc-700 dark:bg-zinc-800/60 dark:text-white dark:hover:border-zinc-600 dark:hover:bg-zinc-800";
+// Action répétée sur chaque ligne d'une liste : du texte, pour ne pas voler l'attention.
+export const boutonTexte =
+	"inline-flex min-h-9 items-center rounded-lg px-2 text-sm font-medium text-zinc-600 transition-colors hover:bg-zinc-100 hover:text-zinc-950 max-sm:min-h-10 dark:text-white/60 dark:hover:bg-white/10 dark:hover:text-white";
 export const champ =
-	"rounded-xl border border-zinc-950/10 bg-white px-3 py-2 text-zinc-900 shadow-xs placeholder:text-zinc-400 focus:border-accent-500 focus:ring-2 focus:ring-accent-500/20 focus:outline-none dark:border-white/10 dark:bg-white/[0.03] dark:text-white dark:[color-scheme:dark] dark:shadow-none dark:placeholder:text-white/35 dark:focus:border-accent-400/60";
-export const discret = "text-zinc-600 dark:text-white/55";
+	"min-h-10 rounded-lg border border-zinc-300 bg-white px-3 py-2 text-zinc-900 placeholder:text-zinc-500 focus:border-accent-600 focus:ring-2 focus:ring-accent-500/25 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950/60 dark:text-white dark:[color-scheme:dark] dark:placeholder:text-white/45 dark:focus:border-accent-400";
+export const discret = "text-zinc-600 dark:text-white/60";
 export const alerte =
-	"rounded-xl border border-[#FBD9E3] bg-[#FDF1F4] px-3 py-2 text-sm text-[#A61E4D] dark:border-[#56202E] dark:bg-[#321019] dark:text-[#FB91B5]";
+	"rounded-lg border border-[#F6CDD1] bg-[#FDF0F1] px-3 py-2 text-sm text-[#A81F2D] dark:border-[#5A2430] dark:bg-[#331520] dark:text-marge-clair";
 export const succes =
-	"rounded-xl border border-[#D1F4DF] bg-[#EAFBF0] px-3 py-2 text-sm text-[#15803D] dark:border-[#1C4A30] dark:bg-[#0F2A1C] dark:text-[#6EE7B7]";
+	"rounded-lg border border-[#C3EBD3] bg-[#EAF9F0] px-3 py-2 text-sm text-[#136C36] dark:border-[#1C4A30] dark:bg-[#0F2A1C] dark:text-[#6EE7B7]";
 export const carte =
-	"flex flex-col gap-2 rounded-2xl border border-zinc-950/[0.08] bg-white p-5 shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:border-white/10 dark:bg-transparent dark:bg-[radial-gradient(80%_100%_at_0%_0%,rgba(255,255,255,0.06),rgba(255,255,255,0.015))] dark:shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]";
+	"flex flex-col gap-2 rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 dark:border-zinc-800 dark:bg-zinc-900";
 export const lien =
 	"font-medium text-accent-700 underline decoration-accent-700/30 hover:decoration-current dark:text-accent-300 dark:decoration-accent-300/40";
 
@@ -49,14 +44,14 @@ export type Ton =
 	| "indigo";
 const tons: Record<Ton, string> = {
 	neutre:
-		"bg-[#F4F4F5] text-[#52525B] border-[#E4E4E7] dark:bg-[#27272A] dark:text-[#D4D4D8] dark:border-[#3F3F46]",
+		"bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700",
 	succes:
 		"bg-[#EAFBF0] text-[#15803D] border-[#D1F4DF] dark:bg-[#0F2A1C] dark:text-[#6EE7B7] dark:border-[#1C4A30]",
 	erreur:
-		"bg-[#FDF1F4] text-[#BE185D] border-[#FBD9E3] dark:bg-[#321019] dark:text-[#FB91B5] dark:border-[#56202E]",
+		"bg-[#FDF0F1] text-[#B32231] border-[#F6CDD1] dark:bg-[#331520] dark:text-marge-clair dark:border-[#5A2430]",
 	attention:
 		"bg-[#FFF9E6] text-[#92400E] border-[#FCEFC7] dark:bg-[#2E2410] dark:text-[#FCD34D] dark:border-[#4D3D14]",
-	info: "bg-[#EFF6FF] text-[#1D4ED8] border-[#DBEAFE] dark:bg-[#0E1F36] dark:text-[#93C5FD] dark:border-[#1E3A5F]",
+	info: "bg-accent-50 text-accent-700 border-accent-200 dark:bg-accent-950 dark:text-accent-300 dark:border-accent-900",
 	violet:
 		"bg-[#FAF5FF] text-[#7E22CE] border-[#F3E8FF] dark:bg-[#271A38] dark:text-[#D8B4FE] dark:border-[#3E2A57]",
 	orange:
@@ -118,22 +113,23 @@ export function Badge({
 }
 
 // Un ton et une icône par statut : la couleur n'est jamais seule, le libellé l'accompagne toujours.
+// Un refus reste gris : le rouge est gardé pour ce qui demande d'agir.
 export const tonStatut: Record<Statut, [Ton, IconeBadge]> = {
 	brouillon: ["neutre", "point"],
 	envoyee: ["info", "point"],
 	reponse: ["violet", "point"],
 	entretien: ["attention", "point"],
 	offre: ["succes", "coche"],
-	refusee: ["erreur", "croix"],
+	refusee: ["neutre", "croix"],
 	abandonnee: ["neutre", "moins"],
 };
 export const pastilleStatut: Record<Statut, string> = {
 	brouillon: "bg-zinc-400 dark:bg-zinc-500",
-	envoyee: "bg-[#2563EB] dark:bg-[#93C5FD]",
+	envoyee: "bg-accent-600 dark:bg-accent-400",
 	reponse: "bg-[#9333EA] dark:bg-[#D8B4FE]",
 	entretien: "bg-[#D97706] dark:bg-[#FCD34D]",
 	offre: "bg-[#16A34A] dark:bg-[#6EE7B7]",
-	refusee: "bg-[#D6336C] dark:bg-[#FB91B5]",
+	refusee: "bg-zinc-500 dark:bg-zinc-400",
 	abandonnee: "bg-zinc-300 dark:bg-zinc-600",
 };
 
@@ -301,9 +297,9 @@ export function Deroulant({
 	return (
 		<details
 			open={ouvert}
-			className="group rounded-2xl border border-zinc-950/[0.08] bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:border-zinc-950/15 dark:border-white/10 dark:bg-white/[0.03] dark:shadow-none dark:hover:border-white/20"
+			className="group rounded-xl border border-zinc-200 bg-white transition-colors hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-700"
 		>
-			<summary className="rounded-2xl px-5 py-4">
+			<summary className="rounded-xl px-4 py-3.5 sm:px-5">
 				<span className="flex min-w-0 items-center gap-3">
 					{icone === "plus" && (
 						<span
@@ -321,10 +317,44 @@ export function Deroulant({
 					</span>
 				</span>
 			</summary>
-			<div className="border-t border-zinc-950/[0.08] px-5 pt-4 pb-5 dark:border-white/10">
+			<div className="border-t border-zinc-200 px-4 pt-4 pb-5 sm:px-5 dark:border-zinc-800">
 				{children}
 			</div>
 		</details>
+	);
+}
+
+// Choix entre deux vues d'une même page.
+export function Onglets<V extends string>({
+	legende,
+	choix,
+	valeur,
+	onChange,
+}: {
+	legende: string;
+	choix: readonly (readonly [V, string])[];
+	valeur: V;
+	onChange: (v: V) => void;
+}) {
+	return (
+		<fieldset className="flex self-start rounded-lg bg-zinc-200/70 p-1 dark:bg-zinc-800">
+			<legend className="sr-only">{legende}</legend>
+			{choix.map(([v, libelle]) => (
+				<button
+					key={v}
+					type="button"
+					aria-pressed={valeur === v}
+					onClick={() => onChange(v)}
+					className={`min-h-8 rounded-md px-3 text-sm font-medium transition-colors max-sm:min-h-9 ${
+						valeur === v
+							? "bg-white text-zinc-950 shadow-xs dark:bg-zinc-950 dark:text-white"
+							: "text-zinc-600 hover:text-zinc-950 dark:text-white/60 dark:hover:text-white"
+					}`}
+				>
+					{libelle}
+				</button>
+			))}
+		</fieldset>
 	);
 }
 
@@ -338,7 +368,7 @@ export function EtatVide({
 	action?: ReactNode;
 }) {
 	return (
-		<div className="flex flex-col items-start gap-2 rounded-2xl border border-dashed border-zinc-950/15 bg-white/60 p-6 dark:border-white/15 dark:bg-white/[0.02]">
+		<div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-zinc-300 bg-white/60 p-6 dark:border-zinc-700 dark:bg-zinc-900/50">
 			<p className="font-medium">{titre}</p>
 			{children && (
 				<p className={`max-w-prose text-sm ${discret}`}>{children}</p>
@@ -410,11 +440,11 @@ export function InterrupteurTheme() {
 			aria-checked={sombre}
 			aria-label="Thème sombre"
 			onClick={basculer}
-			className="relative inline-flex h-8 w-[3.75rem] shrink-0 items-center rounded-full border border-[rgba(40,189,122,0.35)] bg-[rgba(40,189,122,0.18)] transition-colors duration-500 dark:border-white/10 dark:bg-[#1a1919]"
+			className="relative inline-flex h-8 w-[3.75rem] shrink-0 items-center rounded-full border border-accent-300 bg-accent-100 transition-colors duration-300 dark:border-white/15 dark:bg-zinc-950"
 		>
 			<span
 				aria-hidden="true"
-				className="absolute top-[3px] left-[3px] flex size-6 items-center justify-center rounded-full bg-white shadow-sm transition-transform duration-500 ease-[cubic-bezier(.44,0,.56,1)] dark:translate-x-7"
+				className="absolute top-[3px] left-[3px] flex size-6 items-center justify-center rounded-full bg-white shadow-sm transition-transform duration-300 ease-[cubic-bezier(.44,0,.56,1)] dark:translate-x-7"
 			>
 				{sombre ? (
 					<svg
@@ -429,12 +459,12 @@ export function InterrupteurTheme() {
 						aria-hidden="true"
 						viewBox="0 0 24 24"
 						fill="none"
-						stroke="rgb(40,189,122)"
+						stroke="currentColor"
 						strokeWidth="2"
 						strokeLinecap="round"
-						className="size-3.5"
+						className="size-3.5 text-accent-700"
 					>
-						<circle cx="12" cy="12" r="4" fill="rgb(40,189,122)" />
+						<circle cx="12" cy="12" r="4" fill="currentColor" />
 						<path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
 					</svg>
 				)}
@@ -454,7 +484,7 @@ export function useTitre(titre?: string) {
 }
 
 // React place cette balise dans <head> : les pages privées ou sans contenu restent hors de Google.
-const pasIndexer = <meta name="robots" content="noindex" />;
+export const pasIndexer = <meta name="robots" content="noindex" />;
 
 export function Page({
 	titre,
@@ -465,39 +495,27 @@ export function Page({
 }) {
 	useTitre(titre);
 	return (
-		<div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
-			{pasIndexer}
-			<div className="flex items-center justify-between pt-8">
-				<Logo />
-				<InterrupteurTheme />
+		<div className="reglure">
+			<div className="mx-auto flex min-h-dvh max-w-md flex-col px-4">
+				{pasIndexer}
+				<div className="flex items-center justify-between pt-8">
+					<Logo />
+					<InterrupteurTheme />
+				</div>
+				<main className="flex grow flex-col justify-center py-10">
+					<div
+						className={`${carte} gap-4 border-l-4 border-l-marge p-6 sm:p-8 dark:border-l-marge-clair`}
+					>
+						{children}
+					</div>
+				</main>
+				<Pied />
 			</div>
-			<main className="flex grow flex-col justify-center gap-4 py-10">
-				{children}
-			</main>
-			<Pied />
 		</div>
 	);
 }
 
-/* ------------------------------------------------------------------ *
- * Barre latérale en dock (Sidebar Dock Menu) : panneau flottant et
- * dépoli, rangé par intention, réductible aux seules icônes.
- * ------------------------------------------------------------------ */
-const icones: Record<string, string> = {
-	"/tableau": "M4 4h7v7H4zM13 4h7v4h-7zM13 10h7v10h-7zM4 13h7v7H4z",
-	"/candidatures": "M4 5h4v14H4zM10 5h4v9h-4zM16 5h4v5h-4z",
-	"/rappels": "M12 8v4l2.5 2.5M21 12a9 9 0 1 1-9-9 9 9 0 0 1 9 9z",
-	"/recherche": "M11 18a7 7 0 1 1 0-14 7 7 0 0 1 0 14zM20 20l-4-4",
-	"/offres": "M4 7h16v12H4zM9 7V5h6v2M4 12h16",
-	"/entreprises": "M4 20V6l6-2v16M10 20V9l10 3v8M4 20h16M14 14h2M14 17h2",
-	"/profil":
-		"M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5",
-	"/documents": "M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6",
-	"/parametres":
-		"M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM4 12h2M18 12h2M12 4v2M12 18v2M6.3 6.3l1.4 1.4M16.3 16.3l1.4 1.4M6.3 17.7l1.4-1.4M16.3 7.7l1.4-1.4",
-};
-
-function IconeNav({
+export function Icone({
 	d,
 	taille = "size-[18px]",
 }: {
@@ -590,250 +608,8 @@ export function IconeChamp({ libelle }: { libelle: string }) {
 	if (!nom) return null;
 	return (
 		<span className="text-zinc-400 dark:text-white/40">
-			<IconeNav d={tracesChamp[nom]} taille="size-4" />
+			<Icone d={tracesChamp[nom]} taille="size-4" />
 		</span>
-	);
-}
-
-const groupes: { titre: string; liens: [string, string][] }[] = [
-	{
-		titre: "Suivi",
-		liens: [
-			["/tableau", "Tableau de bord"],
-			["/candidatures", "Candidatures"],
-			["/rappels", "Rappels"],
-		],
-	},
-	{
-		titre: "Recherche",
-		liens: [
-			["/recherche", "Rechercher des offres"],
-			["/offres", "Mes offres"],
-			["/entreprises", "Entreprises"],
-		],
-	},
-	{
-		titre: "Mon dossier",
-		liens: [
-			["/profil", "Profil"],
-			["/documents", "Documents"],
-			["/parametres", "Paramètres"],
-		],
-	},
-];
-
-const lienNav =
-	(reduit: boolean) =>
-	({ isActive }: { isActive: boolean }) =>
-		`flex items-center gap-3 rounded-xl text-sm transition-colors ${reduit ? "justify-center p-2.5" : "px-3 py-2"} ${
-			isActive
-				? "bg-zinc-950/[0.06] font-medium text-zinc-950 dark:bg-white/10 dark:text-white"
-				: "text-zinc-600 hover:bg-zinc-950/[0.04] hover:text-zinc-950 dark:text-[rgb(131,135,138)] dark:hover:bg-white/5 dark:hover:text-white"
-		}`;
-
-function Navigation({
-	reduit = false,
-	onNaviguer,
-}: {
-	reduit?: boolean;
-	onNaviguer?: () => void;
-}) {
-	return (
-		<nav aria-label="Navigation principale" className="flex flex-col gap-5">
-			<Link
-				to="/candidatures/nouvelle"
-				onClick={onNaviguer}
-				title={reduit ? "Nouvelle candidature" : undefined}
-				className={`${bouton} w-full ${reduit ? "px-0" : ""}`}
-			>
-				{reduit ? (
-					<>
-						<span aria-hidden="true" className="text-lg leading-none">
-							+
-						</span>
-						<span className="sr-only">Nouvelle candidature</span>
-					</>
-				) : (
-					"Nouvelle candidature"
-				)}
-			</Link>
-			{groupes.map((g) => (
-				<div key={g.titre} className="flex flex-col gap-1">
-					<p
-						className={`px-3 text-[11px] font-semibold tracking-wider uppercase ${discret} ${reduit ? "sr-only" : ""}`}
-					>
-						{g.titre}
-					</p>
-					<ul className="flex flex-col gap-0.5">
-						{g.liens.map(([vers, libelle]) => (
-							<li key={vers}>
-								<NavLink
-									to={vers}
-									className={lienNav(reduit)}
-									onClick={onNaviguer}
-									title={reduit ? libelle : undefined}
-								>
-									<IconeNav d={icones[vers]} />
-									<span className={reduit ? "sr-only" : ""}>{libelle}</span>
-								</NavLink>
-							</li>
-						))}
-					</ul>
-				</div>
-			))}
-		</nav>
-	);
-}
-
-function Deconnexion({ reduit = false }: { reduit?: boolean }) {
-	return (
-		<button
-			type="button"
-			title={reduit ? "Se déconnecter" : undefined}
-			className={`flex items-center gap-3 rounded-xl text-left text-sm hover:bg-zinc-950/[0.04] hover:text-zinc-950 dark:hover:bg-white/5 dark:hover:text-white ${discret} ${reduit ? "justify-center p-2.5" : "px-3 py-2"}`}
-			onClick={() => authClient.signOut()}
-		>
-			<IconeNav d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />
-			<span className={reduit ? "sr-only" : ""}>Se déconnecter</span>
-		</button>
-	);
-}
-
-const panneauDock =
-	"border border-zinc-950/[0.08] bg-white/80 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[rgba(15,15,15,0.8)]";
-
-// Pages réservées aux comptes connectés : sans session, retour à la connexion.
-export function EspaceConnecte() {
-	const session = authClient.useSession();
-	const { pathname } = useLocation();
-	useTitre(
-		pathname === "/candidatures/nouvelle"
-			? "Nouvelle candidature"
-			: groupes
-					.flatMap((g) => g.liens)
-					.find(([v]) => pathname.startsWith(v))?.[1],
-	);
-	const [menu, setMenu] = useState(false);
-	const [reduit, setReduit] = useState(() => {
-		try {
-			return localStorage.getItem("relance-dock") === "reduit";
-		} catch {
-			return false;
-		}
-	});
-	const basculerDock = () => {
-		setReduit(!reduit);
-		try {
-			localStorage.setItem("relance-dock", reduit ? "ouvert" : "reduit");
-		} catch {}
-	};
-	if (session.isPending)
-		return (
-			<div className="p-6">
-				<Chargement gabarit="cartes" />
-			</div>
-		);
-	if (!session.data) return <Navigate to="/connexion" replace />;
-	return (
-		<div
-			className={`lg:grid lg:min-h-dvh ${reduit ? "lg:grid-cols-[5.5rem_1fr]" : "lg:grid-cols-[17rem_1fr]"}`}
-		>
-			{pasIndexer}
-			<a
-				href="#contenu"
-				className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-full focus:bg-white focus:px-4 focus:py-2 focus:text-black"
-			>
-				Aller au contenu
-			</a>
-			{/* Ordinateur : dock flottant, ouvert ou réduit aux icônes. */}
-			<div className="hidden lg:block lg:p-3">
-				<aside
-					className={`sticky top-3 flex h-[calc(100dvh-1.5rem)] flex-col gap-6 overflow-y-auto rounded-2xl p-4 ${panneauDock}`}
-				>
-					<div
-						className={`flex items-center gap-2 ${reduit ? "flex-col" : "justify-between"}`}
-					>
-						<Logo reduit={reduit} />
-						<button
-							type="button"
-							onClick={basculerDock}
-							aria-label={reduit ? "Agrandir le menu" : "Réduire le menu"}
-							title={reduit ? "Agrandir le menu" : "Réduire le menu"}
-							className={`rounded-lg p-1.5 hover:bg-zinc-950/[0.05] dark:hover:bg-white/10 ${discret}`}
-						>
-							<IconeNav
-								d={
-									reduit
-										? "M4 5h16v14H4zM9 5v14M13 10l2 2-2 2"
-										: "M4 5h16v14H4zM9 5v14M15 10l-2 2 2 2"
-								}
-							/>
-						</button>
-					</div>
-					<Navigation reduit={reduit} />
-					<div className="mt-auto flex flex-col gap-2">
-						<div
-							className={`flex items-center gap-3 ${reduit ? "justify-center" : "justify-between px-3"}`}
-						>
-							<span className={`text-sm ${discret} ${reduit ? "sr-only" : ""}`}>
-								Thème sombre
-							</span>
-							<InterrupteurTheme />
-						</div>
-						{!reduit && (
-							<p className={`truncate px-3 text-xs ${discret}`}>
-								{session.data.user.email}
-							</p>
-						)}
-						<Deconnexion reduit={reduit} />
-					</div>
-				</aside>
-			</div>
-			{/* Mobile : barre du haut (64 px) et menu déroulant. */}
-			<header
-				className={`sticky top-0 z-30 border-x-0 border-t-0 lg:hidden ${panneauDock}`}
-			>
-				<div className="flex h-16 items-center justify-between gap-3 px-4">
-					<Logo />
-					<div className="flex items-center gap-2">
-						<InterrupteurTheme />
-						<button
-							type="button"
-							aria-expanded={menu}
-							aria-controls="menu-mobile"
-							onClick={() => setMenu(!menu)}
-							className={boutonSecondaire}
-						>
-							{menu ? "Fermer" : "Menu"}
-						</button>
-					</div>
-				</div>
-				{menu && (
-					<div
-						id="menu-mobile"
-						className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-zinc-950/[0.08] px-4 py-4 dark:border-white/[0.08]"
-					>
-						<Navigation onNaviguer={() => setMenu(false)} />
-						<div className="mt-4 border-t border-zinc-950/[0.08] pt-2 dark:border-white/[0.08]">
-							<Deconnexion />
-						</div>
-					</div>
-				)}
-			</header>
-			<div className="flex min-w-0 flex-col px-4 sm:px-6 lg:px-8">
-				<main
-					id="contenu"
-					className="mx-auto flex w-full max-w-5xl grow flex-col gap-6 py-6 lg:py-10"
-				>
-					<Outlet />
-				</main>
-				<ScrollRestoration />
-				<div className="mx-auto w-full max-w-5xl">
-					<Pied />
-				</div>
-			</div>
-			<InviteInstallation />
-		</div>
 	);
 }
 
@@ -841,9 +617,7 @@ export function EspaceConnecte() {
 export function PageErreur() {
 	return (
 		<Page titre="Erreur">
-			<h1 className="text-2xl font-semibold tracking-tight">
-				Cette page n'a pas pu s'afficher
-			</h1>
+			<h1>Cette page n'a pas pu s'afficher</h1>
 			<p>Vérifiez votre connexion, puis rechargez la page.</p>
 			<button
 				type="button"

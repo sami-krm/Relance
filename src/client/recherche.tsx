@@ -22,6 +22,7 @@ import {
 	Badge,
 	bouton,
 	boutonSecondaire,
+	boutonTexte,
 	Chargement,
 	carte,
 	champ,
@@ -29,6 +30,7 @@ import {
 	EnTete,
 	IconeChamp,
 	lien,
+	Onglets,
 } from "./ui";
 
 type Criteres = {
@@ -128,39 +130,27 @@ function Recherche({ initial }: { initial: Criteres }) {
 					</>
 				}
 			/>
-			<fieldset className="flex self-start rounded-full border border-zinc-950/10 bg-white p-1 dark:border-white/10 dark:bg-white/[0.03]">
-				<legend className="sr-only">Que cherchez-vous ?</legend>
-				{(
-					[
-						["offres", "Offres publiées"],
-						["entreprises", "Entreprises qui recrutent"],
-					] as const
-				).map(([v, libelle]) => (
-					<button
-						key={v}
-						type="button"
-						aria-pressed={mode === v}
-						onClick={() => setMode(v)}
-						className={`rounded-full px-4 py-1 text-sm font-medium transition-colors ${
-							mode === v
-								? "bg-zinc-950 text-white dark:bg-white dark:text-black"
-								: "text-zinc-600 hover:text-zinc-950 dark:text-white/60 dark:hover:text-white"
-						}`}
-					>
-						{libelle}
-					</button>
-				))}
-			</fieldset>
+			<Onglets
+				legende="Que cherchez-vous ?"
+				choix={[
+					["offres", "Offres publiées"],
+					["entreprises", "Entreprises qui recrutent"],
+				]}
+				valeur={mode}
+				onChange={setMode}
+			/>
 			{mode === "entreprises" && (
 				<p className={`text-sm ${discret}`}>
 					La Bonne Boîte (France Travail) repère les entreprises qui devraient
 					recruter dans les 6 mois : idéal pour une candidature spontanée.
 				</p>
 			)}
-			<Enregistrees onRelancer={relancer} />
-			<form onSubmit={chercher} className="flex flex-col gap-3">
-				<div className="flex flex-col gap-1">
-					<label htmlFor={`${id}-mots`} className="font-medium">
+			<form
+				onSubmit={chercher}
+				className={`${carte} grid grid-cols-2 items-end gap-3 lg:flex lg:flex-row`}
+			>
+				<div className="col-span-2 flex min-w-0 flex-col gap-1 lg:grow-2 lg:basis-0">
+					<label htmlFor={`${id}-mots`} className="text-sm font-medium">
 						Métier ou mots-clés
 					</label>
 					<input
@@ -172,49 +162,50 @@ function Recherche({ initial }: { initial: Criteres }) {
 						placeholder="Par exemple : développeur web"
 					/>
 				</div>
-				<div className="flex flex-wrap gap-3">
-					<div className="flex flex-col gap-1">
-						<label htmlFor={`${id}-ville`} className="font-medium">
-							Ville
-						</label>
-						<input
-							id={`${id}-ville`}
-							className={champ}
-							value={saisie.ville}
-							onChange={modifier("ville")}
-							maxLength={100}
-						/>
-					</div>
-					<div className="flex flex-col gap-1">
-						<label htmlFor={`${id}-distance`} className="font-medium">
-							Distance (km)
-						</label>
-						<input
-							id={`${id}-distance`}
-							type="number"
-							min={0}
-							max={200}
-							className={`${champ} w-28`}
-							value={saisie.distance}
-							onChange={modifier("distance")}
-						/>
-					</div>
-					<div className="flex flex-col gap-1">
-						<label htmlFor={`${id}-debut`} className="font-medium">
-							Début du contrat à partir du
+				<div className="flex min-w-0 flex-col gap-1 lg:grow lg:basis-0">
+					<label htmlFor={`${id}-ville`} className="text-sm font-medium">
+						Ville
+					</label>
+					<input
+						id={`${id}-ville`}
+						className={`${champ} min-w-0`}
+						value={saisie.ville}
+						onChange={modifier("ville")}
+						maxLength={100}
+					/>
+				</div>
+				<div className="flex min-w-0 flex-col gap-1 lg:w-28">
+					<label htmlFor={`${id}-distance`} className="text-sm font-medium">
+						Distance (km)
+					</label>
+					<input
+						id={`${id}-distance`}
+						type="number"
+						min={0}
+						max={200}
+						className={`${champ} min-w-0`}
+						value={saisie.distance}
+						onChange={modifier("distance")}
+					/>
+				</div>
+				{/* La Bonne Boîte ne connaît pas de date de début. */}
+				{mode === "offres" && (
+					<div className="col-span-2 flex min-w-0 flex-col gap-1">
+						<label htmlFor={`${id}-debut`} className="text-sm font-medium">
+							Début à partir du
 						</label>
 						<input
 							id={`${id}-debut`}
 							type="date"
-							className={champ}
+							className={`${champ} min-w-0`}
 							value={saisie.debut}
 							onChange={modifier("debut")}
 						/>
 					</div>
-				</div>
+				)}
 				<button
 					type="submit"
-					className={bouton}
+					className={`${bouton} col-span-2 self-stretch lg:self-end`}
 					disabled={
 						(mode === "offres"
 							? resultat.isFetching
@@ -227,6 +218,7 @@ function Recherche({ initial }: { initial: Criteres }) {
 						: "Rechercher"}
 				</button>
 			</form>
+			<Enregistrees onRelancer={relancer} />
 
 			{resultat.isError && (
 				<p role="alert" className={alerte}>
@@ -280,8 +272,8 @@ function Enregistrees({
 		await qc.invalidateQueries({ queryKey: ["/recherche/alertes"] });
 	}
 	return (
-		<section className="flex flex-col gap-2">
-			<h2 className="text-lg font-semibold">Mes recherches enregistrées</h2>
+		<section className={carte}>
+			<h2>Mes recherches enregistrées</h2>
 			<p className={`text-sm ${discret}`}>
 				Avec une alerte, Relance refait la recherche une fois par jour et vous
 				écrit seulement s'il y a de nouvelles offres. {ALERTES_MAX} alertes au
@@ -292,9 +284,12 @@ function Enregistrees({
 					{erreur}
 				</p>
 			)}
-			<ul className="flex flex-col gap-2">
+			<ul className="divide-y divide-zinc-100 dark:divide-zinc-800">
 				{liste.map((r) => (
-					<li key={r.id} className="flex flex-wrap items-center gap-2">
+					<li
+						key={r.id}
+						className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
+					>
 						<button
 							type="button"
 							className={boutonSecondaire}
@@ -302,13 +297,13 @@ function Enregistrees({
 						>
 							{r.nom}
 						</button>
-						<span className={`text-sm ${discret}`}>
+						<span className={`grow text-sm ${discret}`}>
 							{[r.motsCles, r.ville && `${r.ville}, ${r.distance} km`]
 								.filter(Boolean)
 								.join(" · ")}
 						</span>
 						{alertes.data && (
-							<label className="flex items-center gap-1.5 text-sm">
+							<label className="flex min-h-10 items-center gap-2 text-sm">
 								<input
 									type="checkbox"
 									checked={alertes.data.includes(r.id)}
@@ -320,7 +315,7 @@ function Enregistrees({
 						)}
 						<button
 							type="button"
-							className="text-sm underline"
+							className={boutonTexte}
 							aria-label={`Supprimer la recherche ${r.nom}`}
 							onClick={() =>
 								recherches
@@ -436,7 +431,7 @@ function Resultats({
 						{s.nom} : {s.message}
 					</p>
 				))}
-			<h2 className="text-lg font-semibold">
+			<h2>
 				{visibles.length} offre{visibles.length > 1 ? "s" : ""}
 			</h2>
 			<ul className="flex flex-col gap-2">
@@ -480,11 +475,35 @@ function CarteOffre({
 
 	return (
 		<li className={carte}>
-			<span className="font-medium">{o.intitule}</span>
+			<div className="flex items-start justify-between gap-3">
+				<span className="flex min-w-0 flex-col">
+					<span className="font-semibold">{o.intitule}</span>
+					<span className="text-sm">
+						{[o.entreprise, o.lieu].filter(Boolean).join(" · ")}
+					</span>
+				</span>
+				{dejaAjoutee ? (
+					<p className="shrink-0 text-sm">
+						Déjà dans{" "}
+						<Link to="/offres" className={lien}>
+							vos offres
+						</Link>
+						.
+					</p>
+				) : (
+					<button
+						type="button"
+						className={`${boutonSecondaire} shrink-0`}
+						onClick={ajouter}
+						disabled={enCours}
+					>
+						{enCours ? "Ajout…" : "Ajouter"}
+						<span className="sr-only"> à mes offres : {o.intitule}</span>
+					</button>
+				)}
+			</div>
 			<span className={`text-sm ${discret}`}>
 				{[
-					o.entreprise,
-					o.lieu,
 					o.datePublication && `publiée le ${dateFr(o.datePublication)}`,
 					o.dateDebut && `début le ${dateFr(o.dateDebut)}`,
 					`source : ${o.source}`,
@@ -497,7 +516,7 @@ function CarteOffre({
 					href={o.lien}
 					target="_blank"
 					rel="noreferrer"
-					className="underline break-all"
+					className={`self-start text-sm ${lien}`}
 				>
 					Voir l'offre sur le site d'origine
 				</a>
@@ -513,27 +532,6 @@ function CarteOffre({
 				<p role="alert" className={alerte}>
 					{erreur}
 				</p>
-			)}
-			{dejaAjoutee ? (
-				<p className="text-sm">
-					Déjà dans{" "}
-					<Link
-						to="/offres"
-						className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-					>
-						vos offres
-					</Link>
-					.
-				</p>
-			) : (
-				<button
-					type="button"
-					className={`${boutonSecondaire} self-start`}
-					onClick={ajouter}
-					disabled={enCours}
-				>
-					{enCours ? "Ajout…" : "Ajouter à mes offres"}
-				</button>
 			)}
 		</li>
 	);
@@ -619,10 +617,7 @@ function AjoutParLien() {
 	}
 
 	return (
-		<details
-			id="ajout-lien"
-			className="rounded-xl border border-dashed border-zinc-300 bg-white/60 p-4 dark:border-zinc-700 dark:bg-zinc-900/40"
-		>
+		<details id="ajout-lien" className={carte}>
 			<summary className="cursor-pointer font-semibold">
 				Ajouter une offre depuis son lien
 			</summary>
@@ -658,10 +653,7 @@ function AjoutParLien() {
 			{ajoutee && (
 				<p className="mt-3 text-sm">
 					Offre ajoutée à{" "}
-					<Link
-						to="/offres"
-						className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-					>
+					<Link to="/offres" className={lien}>
 						vos offres
 					</Link>
 					.
@@ -739,7 +731,7 @@ function ResultatsEntreprises({ resultat }: { resultat: ResultatEntreprises }) {
 				{resultat.entreprises.map((e) => {
 					const deja = existante(e.nom);
 					return (
-						<li key={e.id || e.nom} className={carte}>
+						<li key={e.id || e.nom} className={`${carte} justify-between`}>
 							<span className="flex flex-wrap items-center gap-2">
 								<span className="font-medium">{e.nom}</span>
 								{e.fortPotentiel && (
@@ -786,7 +778,7 @@ function ResultatsEntreprises({ resultat }: { resultat: ResultatEntreprises }) {
 // Les sources réellement utilisées, sans en promettre d'autres.
 function Sources() {
 	return (
-		<details className="rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
+		<details className={carte}>
 			<summary className="cursor-pointer font-semibold">
 				Sources prises en charge
 			</summary>

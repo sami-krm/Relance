@@ -14,13 +14,16 @@ import {
 	Badge,
 	bouton,
 	boutonSecondaire,
+	boutonTexte,
 	Chargement,
+	carte,
 	champ,
 	Deroulant,
 	discret,
 	EnTete,
 	EtatVide,
 	IconeChamp,
+	lien,
 } from "./ui";
 
 type Valeurs = Record<string, string>;
@@ -33,9 +36,7 @@ type ChampForm = {
 	suggestions?: string[];
 };
 
-const carte =
-	"flex flex-col gap-1 rounded-xl border border-zinc-200 bg-white p-4 shadow-xs dark:border-zinc-800 dark:bg-zinc-900";
-const lienExterne = "underline break-all";
+const lienExterne = `break-all ${lien}`;
 const dateFr = (iso: string) =>
 	iso ? new Date(`${iso}T00:00`).toLocaleDateString("fr-FR") : "";
 
@@ -125,7 +126,10 @@ function Formulaire({
 	}
 
 	return (
-		<form onSubmit={envoyer} className="flex flex-col gap-3">
+		<form
+			onSubmit={envoyer}
+			className="grid items-start gap-x-4 gap-y-3 sm:grid-cols-2"
+		>
 			{champs.map((c) => {
 				const commun = {
 					id: `${id}-${c.cle}`,
@@ -140,10 +144,13 @@ function Formulaire({
 					) => setValeurs({ ...valeurs, [c.cle]: e.target.value }),
 				};
 				return (
-					<div key={c.cle} className="flex flex-col gap-1">
+					<div
+						key={c.cle}
+						className={`flex min-w-0 flex-col gap-1 ${c.type === "long" ? "sm:col-span-2" : ""}`}
+					>
 						<label
 							htmlFor={commun.id}
-							className="inline-flex items-center gap-1.5 font-medium"
+							className="inline-flex items-center gap-1.5 text-sm font-medium"
 						>
 							<IconeChamp libelle={c.libelle} />
 							{c.libelle}
@@ -177,7 +184,7 @@ function Formulaire({
 					</div>
 				);
 			})}
-			<span className="flex gap-2">
+			<span className="flex gap-2 sm:col-span-2">
 				<button type="submit" className={bouton} disabled={enCours}>
 					{libelleBouton}
 				</button>
@@ -192,7 +199,7 @@ function Formulaire({
 				)}
 			</span>
 			{erreur && (
-				<p role="alert" className={alerte}>
+				<p role="alert" className={`${alerte} sm:col-span-2`}>
 					{erreur.message}{" "}
 					{champs
 						.filter((c) => erreur.champs.includes(c.cle))
@@ -244,19 +251,23 @@ export function PageEntreprises() {
 					vous ajoutez une offre trouvée par la recherche.
 				</EtatVide>
 			) : (
-				<ul className="flex flex-col gap-2">
+				<ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 					{entreprises.liste.data.map((e) => (
-						<li key={e.id} className={carte}>
+						<li
+							key={e.id}
+							className={`${carte} relative gap-1 hover:border-accent-400`}
+						>
 							<Link
 								to={`/entreprises/${e.id}`}
-								className="font-medium underline"
+								className="font-semibold after:absolute after:inset-0 after:rounded-xl"
 							>
 								{e.nom}
 							</Link>
-							<span className={`text-sm ${discret}`}>
+							<span className="text-sm">
+								{[e.ville, e.secteur].filter(Boolean).join(" · ")}
+							</span>
+							<span className={`mt-auto pt-2 text-sm ${discret}`}>
 								{[
-									e.ville,
-									e.secteur,
 									compte(
 										contacts.filter((c) => c.entrepriseId === e.id).length,
 										"contact",
@@ -291,13 +302,8 @@ export function PageEntreprise() {
 	if (!e)
 		return (
 			<>
-				<h1 className="text-2xl font-semibold tracking-tight">
-					Entreprise introuvable
-				</h1>
-				<Link
-					to="/entreprises"
-					className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-				>
+				<h1>Entreprise introuvable</h1>
+				<Link to="/entreprises" className={lien}>
 					Retour aux entreprises
 				</Link>
 			</>
@@ -323,59 +329,56 @@ export function PageEntreprise() {
 
 	return (
 		<>
-			<Link to="/entreprises" className="text-sm underline">
-				← Entreprises
-			</Link>
 			{edition ? (
-				<section className="flex flex-col gap-3">
-					<h1 className="text-2xl font-semibold tracking-tight">
-						Modifier « {e.nom} »
-					</h1>
-					<Formulaire
-						champs={champsEntreprise}
-						initial={e}
-						onValider={(v) =>
-							entreprises.modifier(id, v).then(() => setEdition(false))
-						}
-						libelleBouton="Enregistrer"
-						onAnnuler={() => setEdition(false)}
-					/>
-				</section>
+				<>
+					<h1>Modifier « {e.nom} »</h1>
+					<div className={carte}>
+						<Formulaire
+							champs={champsEntreprise}
+							initial={e}
+							onValider={(v) =>
+								entreprises.modifier(id, v).then(() => setEdition(false))
+							}
+							libelleBouton="Enregistrer"
+							onAnnuler={() => setEdition(false)}
+						/>
+					</div>
+				</>
 			) : (
-				<section className="flex flex-col gap-2">
-					<h1 className="text-2xl font-semibold tracking-tight">{e.nom}</h1>
-					<p className={discret}>
-						{[e.ville, e.secteur].filter(Boolean).join(" · ") ||
-							"Ville et secteur non renseignés"}
-					</p>
-					{e.site && (
-						<a
-							href={e.site}
-							target="_blank"
-							rel="noreferrer"
-							className={lienExterne}
-						>
-							{e.site}
-						</a>
-					)}
-					{e.notes && <p className="whitespace-pre-line">{e.notes}</p>}
-					<span className="flex gap-2">
-						<button
-							type="button"
-							className={boutonSecondaire}
-							onClick={() => setEdition(true)}
-						>
-							Modifier
-						</button>
-						<button
-							type="button"
-							className={boutonSecondaire}
-							onClick={supprimer}
-						>
-							Supprimer l'entreprise
-						</button>
-					</span>
-				</section>
+				<EnTete
+					retour={{ vers: "/entreprises", libelle: "Entreprises" }}
+					titre={e.nom}
+					description={
+						<span className="flex flex-wrap gap-x-2">
+							{[e.ville, e.secteur].filter(Boolean).join(" · ") ||
+								"Ville et secteur non renseignés"}
+							{e.site && (
+								<a
+									href={e.site}
+									target="_blank"
+									rel="noreferrer"
+									className={lienExterne}
+								>
+									{e.site}
+								</a>
+							)}
+						</span>
+					}
+					actions={
+						<>
+							<button
+								type="button"
+								className={boutonSecondaire}
+								onClick={() => setEdition(true)}
+							>
+								Modifier
+							</button>
+							<button type="button" className={boutonTexte} onClick={supprimer}>
+								Supprimer l'entreprise
+							</button>
+						</>
+					}
+				/>
 			)}
 			{erreur && (
 				<p role="alert" className={alerte}>
@@ -383,97 +386,118 @@ export function PageEntreprise() {
 				</p>
 			)}
 
-			<section aria-labelledby="titre-contacts" className="flex flex-col gap-3">
-				<h2 id="titre-contacts" className="text-xl font-semibold">
-					Contacts
-				</h2>
-				{sesContacts.length === 0 && <p className={discret}>Aucun contact.</p>}
-				<ul className="flex flex-col gap-2">
-					{sesContacts.map((c) =>
-						contactEdite === c.id ? (
-							<li key={c.id} className={carte}>
-								<Formulaire
-									champs={champsContact}
-									initial={c}
-									onValider={(v) =>
-										contacts.modifier(c.id, v).then(() => setContactEdite(""))
-									}
-									libelleBouton="Enregistrer"
-									onAnnuler={() => setContactEdite("")}
-								/>
-							</li>
-						) : (
-							<li key={c.id} className={carte}>
-								<span className="font-medium">
-									{c.nom}
-									{c.role && <span className={discret}> · {c.role}</span>}
-								</span>
-								{c.email && (
-									<a href={`mailto:${c.email}`} className={lienExterne}>
-										{c.email}
-									</a>
-								)}
-								{c.telephone && <span>{c.telephone}</span>}
-								{c.linkedin && (
-									<a
-										href={c.linkedin}
-										target="_blank"
-										rel="noreferrer"
-										className={lienExterne}
-									>
-										Profil LinkedIn
-									</a>
-								)}
-								{c.notes && <p className="whitespace-pre-line">{c.notes}</p>}
-								<span className="flex gap-2">
-									<button
-										type="button"
-										className={boutonSecondaire}
-										onClick={() => setContactEdite(c.id)}
-									>
-										Modifier<span className="sr-only"> {c.nom}</span>
-									</button>
-									<button
-										type="button"
-										className={boutonSecondaire}
-										onClick={() =>
-											confirmer(`Supprimer le contact « ${c.nom} » ?`) &&
-											contacts
-												.supprimer(c.id)
-												.catch((err) => setErreur(err.message))
-										}
-									>
-										Supprimer<span className="sr-only"> {c.nom}</span>
-									</button>
-								</span>
-							</li>
-						),
+			<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
+				<div className="flex min-w-0 flex-col gap-8">
+					<CandidaturesEntreprise entrepriseId={id} />
+					<section
+						aria-labelledby="titre-offres"
+						className="flex flex-col gap-3"
+					>
+						<h2 id="titre-offres">Offres</h2>
+						<ListeOffres
+							offres={sesOffres}
+							entreprises={entreprises.liste.data}
+						/>
+						<Ajout titre="Ajouter une offre">
+							<Formulaire
+								champs={champsOffre(entreprises.liste.data).slice(1)}
+								onValider={(v) => offres.creer({ ...v, entrepriseId: id })}
+								libelleBouton="Ajouter l'offre"
+							/>
+						</Ajout>
+					</section>
+				</div>
+				<div className="flex min-w-0 flex-col gap-8">
+					<section
+						aria-labelledby="titre-contacts"
+						className="flex flex-col gap-3"
+					>
+						<h2 id="titre-contacts">Contacts</h2>
+						{sesContacts.length === 0 && (
+							<p className={discret}>Aucun contact.</p>
+						)}
+						<ul className="flex flex-col gap-2">
+							{sesContacts.map((c) =>
+								contactEdite === c.id ? (
+									<li key={c.id} className={carte}>
+										<Formulaire
+											champs={champsContact}
+											initial={c}
+											onValider={(v) =>
+												contacts
+													.modifier(c.id, v)
+													.then(() => setContactEdite(""))
+											}
+											libelleBouton="Enregistrer"
+											onAnnuler={() => setContactEdite("")}
+										/>
+									</li>
+								) : (
+									<li key={c.id} className={carte}>
+										<span className="font-medium">
+											{c.nom}
+											{c.role && <span className={discret}> · {c.role}</span>}
+										</span>
+										{c.email && (
+											<a href={`mailto:${c.email}`} className={lienExterne}>
+												{c.email}
+											</a>
+										)}
+										{c.telephone && <span>{c.telephone}</span>}
+										{c.linkedin && (
+											<a
+												href={c.linkedin}
+												target="_blank"
+												rel="noreferrer"
+												className={lienExterne}
+											>
+												Profil LinkedIn
+											</a>
+										)}
+										{c.notes && (
+											<p className="whitespace-pre-line">{c.notes}</p>
+										)}
+										<span className="-ml-2 flex">
+											<button
+												type="button"
+												className={boutonTexte}
+												onClick={() => setContactEdite(c.id)}
+											>
+												Modifier<span className="sr-only"> {c.nom}</span>
+											</button>
+											<button
+												type="button"
+												className={boutonTexte}
+												onClick={() =>
+													confirmer(`Supprimer le contact « ${c.nom} » ?`) &&
+													contacts
+														.supprimer(c.id)
+														.catch((err) => setErreur(err.message))
+												}
+											>
+												Supprimer<span className="sr-only"> {c.nom}</span>
+											</button>
+										</span>
+									</li>
+								),
+							)}
+						</ul>
+						<Ajout titre="Ajouter un contact">
+							<Formulaire
+								champs={champsContact}
+								onValider={(v) => contacts.creer({ ...v, entrepriseId: id })}
+								libelleBouton="Ajouter le contact"
+							/>
+						</Ajout>
+					</section>
+					{e.notes && !edition && (
+						<section className={carte}>
+							<h2>Notes</h2>
+							<p className="text-sm whitespace-pre-line">{e.notes}</p>
+						</section>
 					)}
-				</ul>
-				<Ajout titre="Ajouter un contact">
-					<Formulaire
-						champs={champsContact}
-						onValider={(v) => contacts.creer({ ...v, entrepriseId: id })}
-						libelleBouton="Ajouter le contact"
-					/>
-				</Ajout>
-			</section>
-
-			<section aria-labelledby="titre-offres" className="flex flex-col gap-3">
-				<h2 id="titre-offres" className="text-xl font-semibold">
-					Offres
-				</h2>
-				<ListeOffres offres={sesOffres} entreprises={entreprises.liste.data} />
-				<Ajout titre="Ajouter une offre">
-					<Formulaire
-						champs={champsOffre(entreprises.liste.data).slice(1)}
-						onValider={(v) => offres.creer({ ...v, entrepriseId: id })}
-						libelleBouton="Ajouter l'offre"
-					/>
-				</Ajout>
-			</section>
-
-			<CandidaturesEntreprise entrepriseId={id} />
+				</div>
+			</div>
 		</>
 	);
 }
@@ -527,20 +551,31 @@ function ListeOffres({
 							key={o.id}
 							className={`${carte} ${o.expiree ? "opacity-70" : ""}`}
 						>
-							<span className="font-medium">
-								{o.intitule}
-								{o.expiree && (
-									<span className="ml-2 align-middle">
-										<Badge ton="neutre" icone="croix" taille="sm">
-											Expirée
-										</Badge>
+							<div className="flex items-start justify-between gap-3">
+								<span className="flex min-w-0 flex-col">
+									<span className="font-semibold">
+										{o.intitule}
+										{o.expiree && (
+											<span className="ml-2 align-middle">
+												<Badge ton="neutre" icone="croix" taille="sm">
+													Expirée
+												</Badge>
+											</span>
+										)}
 									</span>
-								)}
-							</span>
+									<span className="text-sm">
+										{[entreprise?.nom, o.lieu].filter(Boolean).join(" · ")}
+									</span>
+								</span>
+								<Link
+									to={`/candidatures/nouvelle?offre=${o.id}`}
+									className={`${boutonSecondaire} shrink-0`}
+								>
+									Candidater<span className="sr-only"> : {o.intitule}</span>
+								</Link>
+							</div>
 							<span className={`text-sm ${discret}`}>
 								{[
-									entreprise?.nom,
-									o.lieu,
 									o.contrat,
 									o.source && `source : ${o.source}`,
 									o.datePublication &&
@@ -549,17 +584,21 @@ function ListeOffres({
 								]
 									.filter(Boolean)
 									.join(" · ")}
+								{o.lien && (
+									<>
+										{" · "}
+										<a
+											href={o.lien}
+											target="_blank"
+											rel="noreferrer"
+											className={lien}
+										>
+											Voir l'offre
+											<span className="sr-only"> : {o.intitule}</span>
+										</a>
+									</>
+								)}
 							</span>
-							{o.lien && (
-								<a
-									href={o.lien}
-									target="_blank"
-									rel="noreferrer"
-									className={lienExterne}
-								>
-									Voir l'offre
-								</a>
-							)}
 							<EstimationCorrespondance offre={o} />
 							{o.description && (
 								<details>
@@ -569,23 +608,17 @@ function ListeOffres({
 									<p className="mt-2 whitespace-pre-line">{o.description}</p>
 								</details>
 							)}
-							<span className="flex flex-wrap gap-2">
-								<Link
-									to={`/candidatures/nouvelle?offre=${o.id}`}
-									className={boutonSecondaire}
-								>
-									Candidater<span className="sr-only"> : {o.intitule}</span>
-								</Link>
+							<span className="-mx-2 flex flex-wrap items-center">
 								<button
 									type="button"
-									className={boutonSecondaire}
+									className={boutonTexte}
 									onClick={() => setEditee(o.id)}
 								>
 									Modifier<span className="sr-only"> {o.intitule}</span>
 								</button>
 								<button
 									type="button"
-									className={boutonSecondaire}
+									className={boutonTexte}
 									onClick={() =>
 										agir(offres.modifier(o.id, { expiree: !o.expiree }))
 									}
@@ -595,7 +628,7 @@ function ListeOffres({
 								</button>
 								<button
 									type="button"
-									className={boutonSecondaire}
+									className={boutonTexte}
 									onClick={() =>
 										confirmer(`Supprimer l'offre « ${o.intitule} » ?`) &&
 										agir(offres.supprimer(o.id))
@@ -632,10 +665,7 @@ export function PageOffres() {
 			/>
 			<p className={`text-sm ${discret}`}>
 				Vous avez le lien d'une offre ? Ajoutez-la depuis la page{" "}
-				<Link
-					to="/recherche"
-					className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-				>
+				<Link to="/recherche" className={lien}>
 					Recherche
 				</Link>
 				, qui lit la page pour préremplir les champs.
@@ -644,10 +674,7 @@ export function PageOffres() {
 				{entreprises.length === 0 ? (
 					<p>
 						Ajoutez d'abord l'entreprise sur la page{" "}
-						<Link
-							to="/entreprises"
-							className="font-medium text-accent-700 underline decoration-accent-300 hover:decoration-current dark:text-accent-300 dark:decoration-accent-700"
-						>
+						<Link to="/entreprises" className={lien}>
 							Entreprises
 						</Link>
 						.
@@ -660,14 +687,16 @@ export function PageOffres() {
 					/>
 				)}
 			</Ajout>
-			<label className="flex items-center gap-2 text-sm">
-				<input
-					type="checkbox"
-					checked={avecExpirees}
-					onChange={(e) => setAvecExpirees(e.target.checked)}
-				/>
-				Afficher les offres expirées
-			</label>
+			{offres.liste.data.some((o) => o.expiree) && (
+				<label className="flex items-center gap-2 text-sm">
+					<input
+						type="checkbox"
+						checked={avecExpirees}
+						onChange={(e) => setAvecExpirees(e.target.checked)}
+					/>
+					Afficher les offres expirées
+				</label>
+			)}
 			<ListeOffres offres={visibles} entreprises={entreprises} />
 		</>
 	);
